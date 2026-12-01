@@ -1,4 +1,4 @@
-# 4. Corpus: FLEURS, selected by rule, fetched on demand
+# 3. Corpus: FLEURS, selected by rule, fetched on demand
 
 Status: accepted
 

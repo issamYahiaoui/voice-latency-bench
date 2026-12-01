@@ -1,4 +1,4 @@
-# 6. The results page is a static export on Cloudflare Workers static assets
+# 5. The results page is a static export on Cloudflare Workers static assets
 
 Status: accepted
 

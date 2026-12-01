@@ -1,4 +1,4 @@
-# 3. Overhead is measured against a raw baseline with identical providers
+# 2. Overhead is measured against a raw baseline with identical providers
 
 Status: accepted
 

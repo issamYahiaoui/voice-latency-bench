@@ -1,4 +1,4 @@
-# 5. Telemetry: SDK-native traces, bench metrics, GenAI conventions v0.1.0
+# 4. Telemetry: SDK-native traces, bench metrics, GenAI conventions v0.1.0
 
 Status: accepted
 
