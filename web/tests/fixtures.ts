@@ -1,0 +1,32 @@
+import type { GroupResult, OverheadResult } from "@/lib/results";
+
+const stat = (p50: number, p95 = p50) => ({ n: 30, p50_ms: p50, p95_ms: p95, mean_ms: p50 });
+
+export function group(
+  harness: string,
+  language: string,
+  [partial, final, llm, tts, audio]: [number, number, number, number, number],
+  glue = 50,
+): GroupResult {
+  return {
+    harness,
+    language,
+    stages: {
+      stt_first_partial: stat(partial),
+      stt_final: stat(final),
+      llm_first_token: stat(llm),
+      tts_first_byte: stat(tts),
+      first_audio: stat(audio, audio + 10),
+    },
+    glue: stat(glue),
+  };
+}
+
+export function overhead(
+  harness: string,
+  language: string,
+  p50: number,
+  p95: number,
+): OverheadResult {
+  return { harness, language, p50_ms: p50, p95_ms: p95 };
+}
