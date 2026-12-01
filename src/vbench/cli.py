@@ -74,5 +74,26 @@ def report(
     typer.echo(markdown, nl=False)
 
 
+corpus_app = typer.Typer(no_args_is_help=True, help="Corpus commands.")
+app.add_typer(corpus_app, name="corpus")
+
+
+@corpus_app.command("fetch")
+def corpus_fetch(
+    manifest: Annotated[Path, typer.Option(exists=True, dir_okay=False)] = Path(
+        "corpus/manifest.json"
+    ),
+    cache: Annotated[Path, typer.Option()] = Path("corpus/cache"),
+) -> None:
+    """Download the English and Arabic utterances named by the manifest."""
+    import httpx
+
+    from vbench.adapters.corpus_fetch import fetch_corpus
+
+    with httpx.Client(timeout=60, follow_redirects=True) as client:
+        corpus = fetch_corpus(manifest, cache, client)
+    typer.echo(f"{len(corpus.utterances)} utterances ({corpus.license}) written to {cache}")
+
+
 def main() -> None:
     app()
