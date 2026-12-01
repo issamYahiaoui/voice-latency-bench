@@ -1,13 +1,14 @@
 # syntax=docker/dockerfile:1
-FROM ghcr.io/astral-sh/uv:0.11-python3.12-bookworm-slim AS build
+FROM python:3.12-slim-trixie AS build
+COPY --from=ghcr.io/astral-sh/uv:0.11.32 /uv /bin/uv
 WORKDIR /app
-ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
+ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 COPY pyproject.toml uv.lock README.md ./
 RUN uv sync --frozen --no-dev --all-extras --no-install-project
 COPY src ./src
 RUN uv sync --frozen --no-dev --all-extras
 
-FROM python:3.12-slim-bookworm
+FROM python:3.12-slim-trixie
 WORKDIR /app
 RUN useradd --create-home bench
 COPY --from=build --chown=bench /app /app
