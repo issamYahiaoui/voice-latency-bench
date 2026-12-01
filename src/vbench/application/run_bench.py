@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from typing import Protocol
 
 from vbench.application.ports import SpeechToText, VoicePipeline
 from vbench.application.results import (
@@ -22,6 +23,12 @@ from vbench.domain.timings import Stage, TurnTimings
 from vbench.domain.wer import word_error_rate
 
 PipelineFactory = Callable[[], VoicePipeline]
+
+
+class TurnObserver(Protocol):
+    """Receives every measured turn, e.g. to export metrics."""
+
+    def on_turn(self, harness: str, language: str, timings: TurnTimings) -> None: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,18 +56,30 @@ def _sample(harness: str, utterance: Utterance, run: int, t: TurnTimings) -> Tur
 
 
 async def _measure(
-    pipeline: VoicePipeline, utterances: Sequence[Utterance], runs: int, warmup: int
+    pipeline: VoicePipeline,
+    utterances: Sequence[Utterance],
+    plan: BenchPlan,
+    observer: TurnObserver | None,
 ) -> list[tuple[Utterance, TurnTimings]]:
+    runs, warmup = plan.runs, plan.warmup
     for i in range(warmup):
         await pipeline.run(utterances[i % len(utterances)])
     measured: list[tuple[Utterance, TurnTimings]] = []
     for i in range(runs):
         utterance = utterances[i % len(utterances)]
-        measured.append((utterance, await pipeline.run(utterance)))
+        timings = await pipeline.run(utterance)
+        if observer:
+            observer.on_turn(pipeline.harness, utterance.language.value, timings)
+        measured.append((utterance, timings))
     return measured
 
 
-async def run_bench(plan: BenchPlan, meta: RunMeta, wer: list[WerResult]) -> ResultsDocument:
+async def run_bench(
+    plan: BenchPlan,
+    meta: RunMeta,
+    wer: list[WerResult],
+    observer: TurnObserver | None = None,
+) -> ResultsDocument:
     samples: list[TurnSample] = []
     groups: list[GroupResult] = []
     first_audio: dict[tuple[str, str], Summary] = {}
@@ -71,7 +90,7 @@ async def run_bench(plan: BenchPlan, meta: RunMeta, wer: list[WerResult]) -> Res
                 utterances = [u for u in plan.corpus if u.language == language]
                 if not utterances:
                     continue
-                measured = await _measure(pipeline, utterances, plan.runs, plan.warmup)
+                measured = await _measure(pipeline, utterances, plan, observer)
                 timings = [t for _, t in measured]
                 samples += [_sample(harness, u, i, t) for i, (u, t) in enumerate(measured)]
                 stages = summarize_stages(timings)

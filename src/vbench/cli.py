@@ -8,6 +8,7 @@ from typing import Annotated
 
 import typer
 
+from vbench.adapters.telemetry import configure_telemetry, shutdown_telemetry
 from vbench.application.report import render_markdown
 from vbench.application.results import ResultsDocument, WerResult
 from vbench.application.run_bench import measure_wer, run_bench
@@ -38,18 +39,19 @@ def run(
         typer.echo(f"error: {error}", err=True)
         raise typer.Exit(2) from error
     plan = build_plan(bench, providers, clock)
-    from vbench.adapters.telemetry import configure_telemetry
-
-    configure_telemetry(settings)
+    observer = configure_telemetry(settings)
 
     async def execute() -> ResultsDocument:
         wer: list[WerResult] = []
         if bench.corpus.kind == "file" and not isinstance(bench.providers, FakeProviders):
             wer = await measure_wer(providers.stt, plan.corpus, plan.languages)
         meta = build_meta(bench, providers, deterministic=bench.clock == "virtual")
-        return await run_bench(plan, meta, wer)
+        return await run_bench(plan, meta, wer, observer)
 
-    doc = asyncio.run(execute())
+    try:
+        doc = asyncio.run(execute())
+    finally:
+        shutdown_telemetry()
     target = output or bench.output
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(doc.model_dump_json(indent=2) + "\n", encoding="utf-8")

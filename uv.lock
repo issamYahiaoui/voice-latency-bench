@@ -2435,6 +2435,9 @@ name = "voice-latency-bench"
 version = "0.0.0"
 source = { editable = "." }
 dependencies = [
+    { name = "opentelemetry-api" },
+    { name = "opentelemetry-exporter-otlp-proto-http" },
+    { name = "opentelemetry-sdk" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
     { name = "pyyaml" },
@@ -2466,6 +2469,9 @@ dev = [
 requires-dist = [
     { name = "livekit-agents", marker = "extra == 'livekit'", specifier = ">=1.9.0" },
     { name = "openai", marker = "extra == 'openai'", specifier = ">=3.61.0" },
+    { name = "opentelemetry-api", specifier = ">=1.45.3" },
+    { name = "opentelemetry-exporter-otlp-proto-http", specifier = ">=1.45.3" },
+    { name = "opentelemetry-sdk", specifier = ">=1.45.3" },
     { name = "pipecat-ai", marker = "extra == 'pipecat'", specifier = ">=1.17.0" },
     { name = "pydantic", specifier = ">=2.14.4" },
     { name = "pydantic-settings", specifier = ">=2.16.3" },
