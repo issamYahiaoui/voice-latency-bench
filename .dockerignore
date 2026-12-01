@@ -1,0 +1,9 @@
+.venv
+.git
+web/node_modules
+web/.next
+web/out
+results
+corpus/cache
+assets
+docs
