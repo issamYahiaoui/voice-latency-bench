@@ -3,7 +3,6 @@
 Ranked, top first. One item per session, delivered completely with tests and docs, then
 ticked. New ideas go at the bottom.
 
-- [ ] **Commit the fetched FLEURS lock file and a first real-provider run.** Reason: the corpus fetcher could not reach Hugging Face from the build session, so the selection is a rule, not yet a verified list. Check: `corpus/utterances.lock.json` lists 20 `en` and 20 `ar` rows with licence, `vbench run --config bench/openai.yaml` produces a results JSON with WER rows, and the README shows them.
 - [ ] **Streaming STT during speech.** Reason: v1 hands STT a finished utterance, so harnesses that overlap STT with speech get no credit. Check: a `StreamingSpeechToText` port fed in 20 ms real-time chunks, fakes and all three harnesses support it, and a test shows `stt_final` measured from end of speech.
 - [ ] **Interruption (barge-in) latency.** Reason: time to stop speaking when the user talks over the agent matters as much as time to first audio. Check: a new `stop_audio` stage, measured for all three harnesses against fakes, in the report and the page.
 - [ ] **Second real provider combination (Deepgram STT, Cartesia or ElevenLabs TTS).** Reason: one OpenAI-compatible combination does not show whether overhead depends on the provider. Check: adapters with mock-HTTP integration tests and a documented config, skipped in CI without keys.
