@@ -57,3 +57,10 @@ Metadata that varies between machines is pinned under the virtual clock.
 
 The virtual clock cannot measure overhead and is never used for the headline numbers. It
 proves that measurement, aggregation and reporting are deterministic.
+
+### Limit of the virtual clock with concurrent harnesses
+
+Pipecat and LiveKit Agents run the LLM and TTS concurrently. The virtual clock is a single
+shared counter, so a stage there also absorbs the fake sleeps of tasks running beside it
+(later LLM tokens, later TTS chunks). Their virtual-clock numbers repeat exactly but are
+larger than raw's and are not overhead. Overhead is only ever read from monotonic runs.
