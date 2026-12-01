@@ -1,0 +1,17 @@
+# Headline benchmark (make bench): each harness against the same fakes with fixed delays,
+# on the monotonic clock, so any difference in time to first audio is the harness's own.
+runs: 30
+warmup: 5
+clock: monotonic
+harnesses: [raw, pipecat, livekit]
+languages: [en, ar]
+providers:
+  kind: fake
+  stt_first_partial_ms: 100
+  stt_final_ms: 200
+  llm_first_token_ms: 300
+  llm_token_interval_ms: 10
+  tts_first_byte_ms: 150
+  tts_chunk_interval_ms: 20
+corpus: {kind: synthetic, per_language: 20}
+output: results/latest.json

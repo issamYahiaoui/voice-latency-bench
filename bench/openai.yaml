@@ -1,0 +1,15 @@
+# Real providers through any OpenAI-compatible API. Needs VBENCH_OPENAI_API_KEY and the
+# fetched corpus (vbench corpus fetch). Run: uv run vbench run --config bench/openai.yaml
+runs: 30
+warmup: 3
+clock: monotonic
+harnesses: [raw, pipecat, livekit]
+languages: [en, ar]
+providers:
+  kind: openai
+  stt_model: gpt-transcribe
+  llm_model: gpt-5.4-mini
+  tts_model: gpt-4o-mini-tts
+  tts_voice: alloy
+corpus: {kind: file, path: corpus/cache/utterances.json}
+output: results/openai.json

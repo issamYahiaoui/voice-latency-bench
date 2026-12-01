@@ -1,0 +1,6 @@
+.next
+out
+node_modules
+pnpm-lock.yaml
+public/sample-results.json
+next-env.d.ts

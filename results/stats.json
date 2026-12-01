@@ -1,0 +1,29 @@
+{
+  "size": {
+    "source": {
+      "CSS": 94,
+      "Python": 1827,
+      "TSX": 848,
+      "TypeScript": 243
+    },
+    "tests": {
+      "Python": 513,
+      "TypeScript (web)": 186
+    }
+  },
+  "tests": {
+    "count": 34,
+    "line_coverage_pct": 94,
+    "wall_s": 18.2
+  },
+  "dependencies": {
+    "core": 8,
+    "pipecat": 1,
+    "livekit": 1,
+    "openai": 1
+  },
+  "image_mb": null,
+  "machine": "Linux x86_64",
+  "commit": "831c1f1",
+  "date": "2026-12-01"
+}

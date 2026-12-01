@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+.env
+corpus/cache/
+results/fake-virtual.json
+node_modules/
+.next/
+out/
+.wrangler/
+.pytest.xml
+.coverage.json
+demo/node_modules/

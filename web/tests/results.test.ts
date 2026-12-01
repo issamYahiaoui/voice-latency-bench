@@ -1,0 +1,80 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+
+import { ResultsError, loadResults, parseResults, resolveResultsPath } from "@/lib/results";
+
+const SAMPLE = path.resolve(import.meta.dirname, "../public/sample-results.json");
+const sample = (): Record<string, unknown> => JSON.parse(readFileSync(SAMPLE, "utf8"));
+
+describe("ResultsDocumentSchema", () => {
+  it("accepts the bundled sample produced by `vbench run`", () => {
+    const { doc } = loadResults(SAMPLE);
+    expect(doc.schema_version).toBe("1");
+    expect(doc.groups.length).toBeGreaterThan(0);
+    expect(doc.groups[0]?.stages.first_audio?.p50_ms).toBeTypeOf("number");
+  });
+
+  it("defaults schema_version to 1 like the Pydantic model", () => {
+    const doc = sample();
+    delete doc.schema_version;
+    expect(parseResults(doc).schema_version).toBe("1");
+  });
+
+  it("accepts overhead and wer rows", () => {
+    const doc = {
+      ...sample(),
+      overhead: [{ harness: "pipecat", language: "en", p50_ms: 12.5, p95_ms: 20 }],
+      wer: [{ stt: "fake-stt", language: "ar", wer: 0.125, utterances: 20 }],
+    };
+    expect(parseResults(doc).wer[0]?.utterances).toBe(20);
+  });
+
+  it("rejects a document with a missing field and names it", () => {
+    const doc = sample();
+    delete doc.meta;
+    expect(() => parseResults(doc, "broken.json")).toThrowError(ResultsError);
+    expect(() => parseResults(doc, "broken.json")).toThrowError(/broken\.json[\s\S]*meta/);
+  });
+
+  it("rejects unknown fields, mirroring extra=forbid", () => {
+    const doc = sample();
+    (doc.meta as Record<string, unknown>).extra = "nope";
+    expect(() => parseResults(doc)).toThrowError(/extra/);
+  });
+
+  it("rejects wrong types and non-integer counts", () => {
+    const bad = sample() as { groups: { glue: { n: unknown; p50_ms: unknown } }[] };
+    bad.groups[0]!.glue.p50_ms = "fast";
+    expect(() => parseResults(bad)).toThrowError(ResultsError);
+    const fractional = sample() as { meta: { runs: number } };
+    fractional.meta.runs = 30.5;
+    expect(() => parseResults(fractional)).toThrowError(/runs/);
+  });
+
+  it("rejects another schema version", () => {
+    expect(() => parseResults({ ...sample(), schema_version: "2" })).toThrowError(/schema_version/);
+  });
+
+  it("reports unreadable JSON clearly", () => {
+    expect(() => loadResults(path.resolve(import.meta.dirname, "missing.json"))).toThrowError(
+      /Cannot read results JSON/,
+    );
+  });
+});
+
+describe("resolveResultsPath", () => {
+  const cwd = "/repo/web";
+
+  it("prefers VBENCH_RESULTS and fails if it is missing", () => {
+    expect(resolveResultsPath({ VBENCH_RESULTS: "/x.json" }, cwd, () => true)).toBe("/x.json");
+    expect(() => resolveResultsPath({ VBENCH_RESULTS: "/x.json" }, cwd, () => false)).toThrowError(
+      /VBENCH_RESULTS/,
+    );
+  });
+
+  it("uses ../results/latest.json when present, else the sample", () => {
+    expect(resolveResultsPath({}, cwd, () => true)).toBe("/repo/results/latest.json");
+    expect(resolveResultsPath({}, cwd, () => false)).toBe("/repo/web/public/sample-results.json");
+  });
+});

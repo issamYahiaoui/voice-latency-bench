@@ -1,0 +1,139 @@
+/**
+ * The typed client for the results document (schema_version "1").
+ *
+ * Mirrors `src/vbench/application/results.py`: every Pydantic model there uses
+ * `extra="forbid"`, so every object here is strict. The page reads the document
+ * once, at build time; an invalid document fails the build.
+ */
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { z } from "zod";
+
+export const SCHEMA_VERSION = "1";
+
+export const StageStatsSchema = z.strictObject({
+  n: z.int(),
+  p50_ms: z.number(),
+  p95_ms: z.number(),
+  mean_ms: z.number(),
+});
+
+export const TurnSampleSchema = z.strictObject({
+  harness: z.string(),
+  language: z.string(),
+  utterance_id: z.string(),
+  run: z.int(),
+  stt_first_partial_ms: z.number(),
+  stt_final_ms: z.number(),
+  llm_request_ms: z.number(),
+  llm_first_token_ms: z.number(),
+  tts_request_ms: z.number(),
+  tts_first_byte_ms: z.number(),
+  first_audio_ms: z.number(),
+});
+
+export const GroupResultSchema = z.strictObject({
+  harness: z.string(),
+  language: z.string(),
+  stages: z.record(z.string(), StageStatsSchema),
+  glue: StageStatsSchema,
+});
+
+export const OverheadResultSchema = z.strictObject({
+  harness: z.string(),
+  language: z.string(),
+  p50_ms: z.number(),
+  p95_ms: z.number(),
+});
+
+export const WerResultSchema = z.strictObject({
+  stt: z.string(),
+  language: z.string(),
+  wer: z.number(),
+  utterances: z.int(),
+});
+
+export const RunMetaSchema = z.strictObject({
+  created_at: z.string(),
+  commit: z.string(),
+  machine: z.string(),
+  python: z.string(),
+  clock: z.string(),
+  runs: z.int(),
+  warmup: z.int(),
+  providers: z.record(z.string(), z.string()),
+});
+
+export const ResultsDocumentSchema = z.strictObject({
+  // results.py types this as `str` with default "1". The page only knows how to
+  // draw version 1, so any other version is rejected rather than misread.
+  schema_version: z.literal(SCHEMA_VERSION).default(SCHEMA_VERSION),
+  meta: RunMetaSchema,
+  groups: z.array(GroupResultSchema),
+  overhead: z.array(OverheadResultSchema),
+  wer: z.array(WerResultSchema),
+  samples: z.array(TurnSampleSchema),
+});
+
+export type StageStats = z.infer<typeof StageStatsSchema>;
+export type TurnSample = z.infer<typeof TurnSampleSchema>;
+export type GroupResult = z.infer<typeof GroupResultSchema>;
+export type OverheadResult = z.infer<typeof OverheadResultSchema>;
+export type WerResult = z.infer<typeof WerResultSchema>;
+export type RunMeta = z.infer<typeof RunMetaSchema>;
+export type ResultsDocument = z.infer<typeof ResultsDocumentSchema>;
+
+export class ResultsError extends Error {
+  override name = "ResultsError";
+}
+
+/** Validate an already-parsed JSON value; throws ResultsError naming every bad field. */
+export function parseResults(data: unknown, source = "results"): ResultsDocument {
+  const result = ResultsDocumentSchema.safeParse(data);
+  if (!result.success) {
+    throw new ResultsError(
+      `${source} is not a valid vbench results document (schema_version ${SCHEMA_VERSION}):\n` +
+        z.prettifyError(result.error),
+    );
+  }
+  return result.data;
+}
+
+export const DEFAULT_RESULTS_PATH = "../results/latest.json";
+export const SAMPLE_RESULTS_PATH = "public/sample-results.json";
+
+/**
+ * Which file to read: `VBENCH_RESULTS` if set (it must exist), else
+ * `../results/latest.json` if present, else the bundled sample.
+ */
+export function resolveResultsPath(
+  env: Record<string, string | undefined> = process.env,
+  cwd: string = process.cwd(),
+  exists: (p: string) => boolean = existsSync,
+): string {
+  const override = env.VBENCH_RESULTS;
+  if (override) {
+    const resolved = path.resolve(cwd, override);
+    if (!exists(resolved)) {
+      throw new ResultsError(`VBENCH_RESULTS points to ${resolved}, which does not exist.`);
+    }
+    return resolved;
+  }
+  const latest = path.resolve(cwd, DEFAULT_RESULTS_PATH);
+  return exists(latest) ? latest : path.resolve(cwd, SAMPLE_RESULTS_PATH);
+}
+
+/** Read and validate the results document. Called at build time only. */
+export function loadResults(file: string = resolveResultsPath()): {
+  doc: ResultsDocument;
+  source: string;
+} {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(readFileSync(file, "utf8"));
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : String(err);
+    throw new ResultsError(`Cannot read results JSON from ${file}: ${reason}`);
+  }
+  return { doc: parseResults(raw, file), source: file };
+}
