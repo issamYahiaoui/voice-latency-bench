@@ -1,0 +1,73 @@
+"""Versioned results document (schema_version 1), the boundary between `run` and `report`."""
+
+from __future__ import annotations
+
+from pydantic import BaseModel, ConfigDict
+
+SCHEMA_VERSION = "1"
+
+
+class _Model(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class StageStats(_Model):
+    n: int
+    p50_ms: float
+    p95_ms: float
+    mean_ms: float
+
+
+class TurnSample(_Model):
+    harness: str
+    language: str
+    utterance_id: str
+    run: int
+    stt_first_partial_ms: float
+    stt_final_ms: float
+    llm_request_ms: float
+    llm_first_token_ms: float
+    tts_request_ms: float
+    tts_first_byte_ms: float
+    first_audio_ms: float
+
+
+class GroupResult(_Model):
+    harness: str
+    language: str
+    stages: dict[str, StageStats]
+    glue: StageStats
+
+
+class OverheadResult(_Model):
+    harness: str
+    language: str
+    p50_ms: float
+    p95_ms: float
+
+
+class WerResult(_Model):
+    stt: str
+    language: str
+    wer: float
+    utterances: int
+
+
+class RunMeta(_Model):
+    created_at: str
+    commit: str
+    machine: str
+    python: str
+    clock: str
+    runs: int
+    warmup: int
+    providers: dict[str, str]
+
+
+class ResultsDocument(_Model):
+    schema_version: str = SCHEMA_VERSION
+    meta: RunMeta
+    groups: list[GroupResult]
+    overhead: list[OverheadResult]
+    wer: list[WerResult]
+    samples: list[TurnSample]

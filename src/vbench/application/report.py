@@ -1,0 +1,60 @@
+"""Use case: render a results document as a Markdown report."""
+
+from __future__ import annotations
+
+from vbench.application.results import ResultsDocument
+
+_STAGE_LABELS = {
+    "stt_first_partial": "STT partial",
+    "stt_final": "STT final",
+    "llm_first_token": "LLM 1st token",
+    "tts_first_byte": "TTS 1st byte",
+    "first_audio": "First audio",
+}
+
+
+def _ms(value: float) -> str:
+    return f"{value:.1f}"
+
+
+def render_markdown(doc: ResultsDocument) -> str:
+    meta = doc.meta
+    lines = [
+        "## Time to first audio (ms, p50 / p95)",
+        "",
+        f"{meta.runs} measured turns per row after {meta.warmup} warm-up turns; "
+        f"clock `{meta.clock}`; commit `{meta.commit}`; {meta.machine}; {meta.created_at}.",
+        "",
+        "| Harness | Lang | " + " | ".join(_STAGE_LABELS.values()) + " | Glue |",
+        "|---|---|" + "---:|" * (len(_STAGE_LABELS) + 1),
+    ]
+    for group in doc.groups:
+        cells = [
+            f"{_ms(group.stages[k].p50_ms)} / {_ms(group.stages[k].p95_ms)}" for k in _STAGE_LABELS
+        ]
+        glue = f"{_ms(group.glue.p50_ms)} / {_ms(group.glue.p95_ms)}"
+        lines.append(
+            f"| {group.harness} | {group.language} | " + " | ".join(cells) + f" | {glue} |"
+        )
+    if doc.overhead:
+        lines += [
+            "",
+            "## Harness overhead against the raw baseline (ms)",
+            "",
+            "| Harness | Lang | p50 | p95 |",
+            "|---|---|---:|---:|",
+        ]
+        lines += [
+            f"| {o.harness} | {o.language} | {o.p50_ms:+.1f} | {o.p95_ms:+.1f} |"
+            for o in doc.overhead
+        ]
+    if doc.wer:
+        lines += [
+            "",
+            "## Word error rate",
+            "",
+            "| STT | Lang | WER | Utterances |",
+            "|---|---|---:|---:|",
+        ]
+        lines += [f"| {w.stt} | {w.language} | {w.wer:.3f} | {w.utterances} |" for w in doc.wer]
+    return "\n".join(lines) + "\n"

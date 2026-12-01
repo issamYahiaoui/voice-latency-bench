@@ -1,0 +1,9 @@
+# Fakes with fixed delays and a virtual clock: identical results on every run.
+runs: 30
+warmup: 3
+clock: virtual
+harnesses: [raw]
+languages: [en, ar]
+providers: {kind: fake}
+corpus: {kind: synthetic, per_language: 20}
+output: results/fake-virtual.json
