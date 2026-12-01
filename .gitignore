@@ -14,3 +14,4 @@ out/
 .wrangler/
 .pytest.xml
 .coverage.json
+demo/node_modules/

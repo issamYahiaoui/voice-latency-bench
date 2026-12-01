@@ -40,7 +40,7 @@ demo:
 	vhs demo/demo.tape
 
 walkthrough:
-	$(UV) run python demo/walkthrough.py
+	node demo/walkthrough.mjs
 
 web:
 	cd web && pnpm build
