@@ -12,7 +12,7 @@ Runs the same STT, LLM and TTS providers through raw calls, Pipecat and LiveKit 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 <p align="center">
-  <a href="docs/walkthrough.mp4"><img src="assets/demo.gif" alt="Terminal: vbench run over raw, Pipecat and LiveKit Agents with fake providers, printing p50 and p95 per stage and the overhead of each harness against the raw baseline." width="90%"></a>
+  <a href="docs/walkthrough.mp4"><img src="assets/demo.gif" alt="vbench run output for raw, Pipecat and LiveKit Agents with fixed-delay fake providers, then the results page: p50 and p95 per stage and each harness's overhead against the raw baseline." width="90%"></a>
 </p>
 
 Walkthrough video (about 90 s, captioned): [`docs/walkthrough.mp4`](docs/walkthrough.mp4). Still image: [`assets/demo.png`](assets/demo.png). Live results page: deployed to Cloudflare by the release workflow; the URL goes here once the Cloudflare secrets are set.

@@ -75,20 +75,24 @@ async function terminal(page, show) {
 }
 
 async function act(page, action) {
-  const scrollTo = async (text) => {
-    const target = page.getByText(text, { exact: false }).first();
-    if (await target.count()) await target.scrollIntoViewIfNeeded();
+  const scrollTo = async (heading) => {
+    await page.evaluate((h) => {
+      const el = [...document.querySelectorAll("h1, h2, h3, [data-slot=card-title]")].find(
+        (e) => e.textContent?.trim() === h,
+      );
+      el?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, heading);
   };
   if (action === "sort") {
     const header = page.getByRole("button", { name: /first audio/i }).first();
     if (await header.count()) await header.click();
   } else if (action === "bars") {
-    await scrollTo("breakdown");
+    await scrollTo("Where the time goes");
   } else if (action === "overhead") {
-    await scrollTo("overhead");
+    await scrollTo("Harness overhead");
   } else if (action === "arabic") {
     await page.evaluate(() => window.scrollTo(0, 0));
-    const ar = page.getByRole("button", { name: /^(ar|arabic)$/i }).first();
+    const ar = page.getByRole("radio", { name: "ar", exact: true }).first();
     if (await ar.count()) await ar.click();
   }
 }
