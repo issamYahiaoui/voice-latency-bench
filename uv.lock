@@ -2174,6 +2174,25 @@ wheels = [
 ]
 
 [[package]]
+name = "pytokei"
+version = "1.0.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/14/fe/68ae7270a39b19d1b5bca03fc5cc46e1e29dd63f1774b3a80c309aaa6c2b/pytokei-1.0.1.tar.gz", hash = "sha256:40a9389f707ec9309821a8556ea0d5fcbc72272d573f3f379c1aa566d1df3770", size = 190716, upload-time = "2026-05-03T18:53:11.2Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/b3/cf/8831a5bdf57be41f5b126d7d7aee1991b6b22aa65922ffd502010fff2b2b/pytokei-1.0.1-cp38-abi3-macosx_10_12_x86_64.whl", hash = "sha256:0440eaac7063393e3fa94611f5f0b19ca66bb8858219b095ecf3f29e4c9c4689", size = 1647929, upload-time = "2026-05-03T18:52:51.349Z" },
+    { url = "https://files.pythonhosted.org/packages/2f/6d/4df43755169db08d5363def91baba45228433096acb2bdcacb25d03823fb/pytokei-1.0.1-cp38-abi3-macosx_11_0_arm64.whl", hash = "sha256:682c963251128aad0348fd60d21bd9d89f0a687323f68516758ba02aa7a8c482", size = 1583331, upload-time = "2026-05-03T18:52:53.355Z" },
+    { url = "https://files.pythonhosted.org/packages/59/41/dd08c5eb7fd64ee48a489909f24be6d5b84ca4bc7d6913b95169721e4936/pytokei-1.0.1-cp38-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:c11b1d333e594c0a0c0978f65a718ab96082f5ee3cf9fe9c26e0c9af128b8ba9", size = 1785913, upload-time = "2026-05-03T18:52:55.35Z" },
+    { url = "https://files.pythonhosted.org/packages/4c/dd/78d1d3e07385548324808a479a49bd74b7d9a93128715ff57e6da6c14e22/pytokei-1.0.1-cp38-abi3-manylinux_2_17_armv7l.manylinux2014_armv7l.whl", hash = "sha256:a80a94f5a5e63e90a4d8153c537b3d399615116b82928e71c010ffbee2fa3196", size = 1712999, upload-time = "2026-05-03T18:52:57.782Z" },
+    { url = "https://files.pythonhosted.org/packages/c9/a1/b10d0d7f4f9335c51f0d4b818756703256f360f87423e519750045934717/pytokei-1.0.1-cp38-abi3-manylinux_2_17_i686.manylinux2014_i686.whl", hash = "sha256:3de3eeffdf39c970947a8479e774ef21454df84076cb64bf9cf322dc3b657faf", size = 1863348, upload-time = "2026-05-03T18:52:59.586Z" },
+    { url = "https://files.pythonhosted.org/packages/2e/c6/46f96ece615b70de5a156b6d32372d98af5cbc02fa60bf1ef21b07bc64bf/pytokei-1.0.1-cp38-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:72c761c01d968a23daf6f9c6b89ef23a880b9790f02d474cc14796f7e6df382f", size = 1800824, upload-time = "2026-05-03T18:53:01.32Z" },
+    { url = "https://files.pythonhosted.org/packages/36/6f/f76c984729e29b97dbd08838e172f52772476f56ff7782d7bbf9f6b109cc/pytokei-1.0.1-cp38-abi3-musllinux_1_1_aarch64.whl", hash = "sha256:c3170b2a0f0c8e848ca5507cc638c60b11b6e58ff05aad42cbe214188af2a67f", size = 1960868, upload-time = "2026-05-03T18:53:02.902Z" },
+    { url = "https://files.pythonhosted.org/packages/f2/a4/4ba4008b16f84d859956b4895b56058a6b029f6315254754eeb93f02d21a/pytokei-1.0.1-cp38-abi3-musllinux_1_1_x86_64.whl", hash = "sha256:fb2d8e311befb9ce037789dbcfcabf6523df0acc1f83e6af87b57b8a8b723d2a", size = 2061082, upload-time = "2026-05-03T18:53:04.542Z" },
+    { url = "https://files.pythonhosted.org/packages/cb/91/1dc1a3eecf63ee2565305856ed3f6cf96f7169a361089baf7098992934a2/pytokei-1.0.1-cp38-abi3-win32.whl", hash = "sha256:53cb50b63ed4e5698eaac9f29238057be9f724c203cde563602ca33e420fe06f", size = 1331398, upload-time = "2026-05-03T18:53:06.389Z" },
+    { url = "https://files.pythonhosted.org/packages/42/27/51275876dcaced810a7f4cd1bdd3a69fdd54564df34a6ef1478a2805c296/pytokei-1.0.1-cp38-abi3-win_amd64.whl", hash = "sha256:8029d871a307d3f450425a57b579eae318dbc68b45ce03b87865132f57b607bc", size = 1483532, upload-time = "2026-05-03T18:53:07.856Z" },
+    { url = "https://files.pythonhosted.org/packages/bf/f7/3358460af7bdc97afc696bbfcc6a16d2914ede30c6a21d65027a1b02aab5/pytokei-1.0.1-cp38-abi3-win_arm64.whl", hash = "sha256:5b6847c0df3e0cfa57e7dd92bd04c82250624a2dfe0134eb129d5d4e112a2ecb", size = 1382421, upload-time = "2026-05-03T18:53:09.837Z" },
+]
+
+[[package]]
 name = "pyyaml"
 version = "6.0.4"
 source = { registry = "https://pypi.org/simple" }
@@ -2490,6 +2509,7 @@ dev = [
     { name = "pytest" },
     { name = "pytest-asyncio" },
     { name = "pytest-cov" },
+    { name = "pytokei" },
     { name = "ruff" },
     { name = "types-pyyaml" },
 ]
@@ -2516,6 +2536,7 @@ dev = [
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "pytest-asyncio", specifier = ">=1.5.0" },
     { name = "pytest-cov", specifier = ">=7.1.0" },
+    { name = "pytokei", specifier = ">=1.0.1" },
     { name = "ruff", specifier = ">=0.17.6" },
     { name = "types-pyyaml", specifier = ">=6.0.12.20261122" },
 ]

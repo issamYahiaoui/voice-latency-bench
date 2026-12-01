@@ -24,9 +24,10 @@ test:
 	cd web && pnpm test
 
 ## Headline benchmark: every harness against fixed-delay fakes on the monotonic clock.
+BENCH_OUT ?= results/latest
 bench:
-	$(UV) run vbench run --config bench/overhead.yaml
-	$(UV) run vbench report --input results/latest.json --output results/latest.md
+	$(UV) run vbench run --config bench/overhead.yaml --output $(BENCH_OUT).json
+	$(UV) run vbench report --input $(BENCH_OUT).json --output $(BENCH_OUT).md
 
 ## Regenerates the "By the numbers" table in README.md from measured data.
 stats:

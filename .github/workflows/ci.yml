@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  commits:
+    name: Conventional commits
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: python3 scripts/check_commits.py "origin/${{ github.base_ref }}..HEAD"
+
+  python:
+    name: Python lint, typecheck, test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - run: uv sync --all-extras --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pyright
+      - name: Tests (no API keys)
+        run: uv run pytest --cov=vbench --cov-report=term --cov-report=json:.coverage.json --junitxml=.pytest.xml
+      - uses: actions/upload-artifact@v7
+        with:
+          name: python-test-reports
+          path: |
+            .coverage.json
+            .pytest.xml
+
+  web:
+    name: Web lint, typecheck, test, build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm install -g pnpm@10
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  docker:
+    name: Docker build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: false
+          load: true
+          tags: voice-latency-bench:ci
+      - name: Image runs a fake benchmark
+        run: docker run --rm voice-latency-bench:ci run --config examples/fake.yaml --output /tmp/r.json
+
+  numbers:
+    name: README numbers are current
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - run: uv sync --all-extras --frozen
+      - name: make bench runs (performance rows are machine-specific, so not compared)
+        run: make bench BENCH_OUT=/tmp/bench
+      - name: make stats-check (size, tests, dependencies and README table are current)
+        run: make stats-check

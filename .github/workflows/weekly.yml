@@ -1,0 +1,36 @@
+name: Weekly real-provider matrix
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  matrix:
+    runs-on: ubuntu-latest
+    env:
+      VBENCH_OPENAI_API_KEY: ${{ secrets.VBENCH_OPENAI_API_KEY }}
+      VBENCH_OPENAI_BASE_URL: ${{ vars.VBENCH_OPENAI_BASE_URL || 'https://api.openai.com/v1' }}
+    steps:
+      - name: Skip without provider secrets
+        if: env.VBENCH_OPENAI_API_KEY == ''
+        run: echo "::notice title=Weekly matrix skipped::VBENCH_OPENAI_API_KEY is not set."
+      - uses: actions/checkout@v7
+        if: env.VBENCH_OPENAI_API_KEY != ''
+      - uses: astral-sh/setup-uv@v7
+        if: env.VBENCH_OPENAI_API_KEY != ''
+      - if: env.VBENCH_OPENAI_API_KEY != ''
+        run: |
+          uv sync --all-extras --frozen
+          uv run vbench corpus fetch
+          uv run vbench run --config bench/openai.yaml
+          uv run vbench report --input results/openai.json --output results/openai.md
+          cat results/openai.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: env.VBENCH_OPENAI_API_KEY != ''
+        with:
+          name: real-matrix-${{ github.run_id }}
+          path: results/openai.*

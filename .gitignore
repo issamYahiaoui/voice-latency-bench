@@ -12,3 +12,5 @@ node_modules/
 .next/
 out/
 .wrangler/
+.pytest.xml
+.coverage.json

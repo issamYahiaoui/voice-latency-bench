@@ -1,0 +1,148 @@
+name: Release
+
+# Runs only after CI has passed on main (STANDARDS 4.14).
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.semrel.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: astral-sh/setup-uv@v7
+      - name: Start versions at 0.x (semantic-release would otherwise begin at 1.0.0)
+        run: |
+          if [ -z "$(git tag --list 'v*')" ]; then
+            git tag v0.0.0 "$(git rev-list --max-parents=0 HEAD | tail -1)"
+            git push origin v0.0.0
+          fi
+      - name: semantic-release (registry publishing disabled while the repo is private)
+        id: semrel
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >
+          npx --yes
+          -p semantic-release@26
+          -p @semantic-release/changelog@7
+          -p @semantic-release/exec@7
+          -p @semantic-release/git@11
+          semantic-release
+
+  refresh:
+    name: Regenerate numbers, demo and walkthrough
+    needs: release
+    if: needs.release.outputs.version != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: uv sync --all-extras --frozen
+      - run: make bench
+      - run: make stats
+      - name: Short demo (VHS)
+        uses: charmbracelet/vhs-action@v2
+        with:
+          path: demo/demo.tape
+      - name: Walkthrough video (Playwright + ffmpeg)
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg fonts-noto-core
+          npm install -g pnpm@10
+          (cd web && pnpm install --frozen-lockfile && pnpm build)
+          npx --yes playwright@1 install --with-deps chromium
+          make walkthrough
+      - name: Commit refreshed numbers and media
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md results assets/demo.gif assets/demo.png docs/walkthrough.mp4
+          git diff --cached --quiet || git commit -m "chore(release): refresh numbers and demo for v${{ needs.release.outputs.version }} [skip ci]"
+          git push origin HEAD:main
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site-media
+          path: |
+            assets/demo.gif
+            docs/walkthrough.mp4
+            results/latest.json
+
+  deploy:
+    name: Deploy to Cloudflare and smoke-test
+    needs: [release, refresh]
+    runs-on: ubuntu-latest
+    env:
+      HAS_CLOUDFLARE: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+    steps:
+      - name: Skip when Cloudflare secrets are absent
+        if: env.HAS_CLOUDFLARE != 'true'
+        run: echo "::notice title=Deploy skipped::CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not set; nothing was deployed."
+      - uses: actions/checkout@v7
+        if: env.HAS_CLOUDFLARE == 'true'
+        with:
+          ref: main
+      - uses: actions/download-artifact@v7
+        if: env.HAS_CLOUDFLARE == 'true'
+        with:
+          name: site-media
+          path: media
+      - uses: actions/setup-node@v7
+        if: env.HAS_CLOUDFLARE == 'true'
+        with:
+          node-version: 22
+      - name: Build the static site
+        if: env.HAS_CLOUDFLARE == 'true'
+        working-directory: web
+        run: |
+          npm install -g pnpm@10
+          pnpm install --frozen-lockfile
+          cp ../media/assets/demo.gif public/demo.gif
+          cp ../media/docs/walkthrough.mp4 public/walkthrough.mp4
+          VBENCH_RESULTS=../media/results/latest.json pnpm build
+      - name: Deploy
+        id: deploy
+        if: env.HAS_CLOUDFLARE == 'true'
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: web
+          command: deploy
+      - name: Smoke-test the live URL
+        if: env.HAS_CLOUDFLARE == 'true'
+        env:
+          URL: ${{ steps.deploy.outputs.deployment-url }}
+        run: bash scripts/smoke.sh "$URL"
+      - name: Report a failed smoke test on the release
+        if: failure() && env.HAS_CLOUDFLARE == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: v${{ needs.release.outputs.version }}
+        run: |
+          gh release view "$TAG" --json body --jq .body > notes.md
+          printf '\n\n> [!WARNING]\n> Deploy or smoke test failed: %s\n' "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" >> notes.md
+          gh release edit "$TAG" --notes-file notes.md
