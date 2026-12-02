@@ -10,9 +10,12 @@ licensed public dataset.
 ## Decision
 
 FLEURS (`google/fleurs`, CC BY 4.0, Conneau et al. 2022), configs `en_us` and `ar_eg`,
-split `test`, the first 20 rows. `corpus/manifest.json` records the source, licence,
-attribution and the selection rule; `vbench corpus fetch` downloads the rows and audio
-through the Hugging Face dataset viewer API into `corpus/cache/` (not committed). The lock
+split `test`, the first 20 sentences (one recording each; FLEURS has several speakers
+per sentence). `corpus/manifest.json` records the source, licence,
+attribution and the selection rule; `vbench corpus fetch` reads `{split}.tsv` and streams
+`audio/{split}.tar.gz` from the dataset's files on the Hugging Face Hub into
+`corpus/cache/` (not committed). The dataset viewer API was the first choice, but it answers
+422 for FLEURS. The lock
 file `corpus/utterances.json` is committed: id, language, transcript, audio path and the
 audio's SHA-256 per utterance. A later fetch is compared with it and fails on drift
 (`--update` accepts the new selection); loading checks each clip's hash; `vbench corpus
@@ -26,5 +29,6 @@ Arabic-Indic digits mapped to ASCII.
 
 ## Consequences
 
-Audio is not redistributed from this repo. The fetch depends on the dataset viewer API,
-whose audio URLs are signed and expire, which is why the lock records hashes, not URLs.
+Audio is not redistributed from this repo. The fetch depends on the Hub file layout
+(`data/{config}/{split}.tsv` and `data/{config}/audio/{split}.tar.gz`) and reads up to a
+full split archive per language; the lock records hashes, so a changed file is caught.
