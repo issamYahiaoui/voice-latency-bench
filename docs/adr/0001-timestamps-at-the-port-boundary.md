@@ -32,8 +32,8 @@ waiting on a provider. It includes waiting for the first complete sentence befor
 ## Consequences
 
 The only code that differs between harnesses is the glue, which is what we want to measure.
-The STT port takes a finished utterance, so streaming STT during speech is out of scope for
-v1 (see BACKLOG).
+The STT port takes a finished utterance; streaming STT during speech came later as a second
+port and a `stt_mode` ([ADR 6](0006-streaming-stt-during-speech.md)).
 
 ## Addendum: two clocks
 ### Context
