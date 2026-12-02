@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from vbench.adapters.clock import MonotonicClock, VirtualClock
 from vbench.adapters.corpus_files import load_corpus, synthetic_corpus
 from vbench.adapters.harnesses.registry import harness_factory
-from vbench.adapters.providers.fake import FakeLLM, FakeSTT, FakeTTS
+from vbench.adapters.providers.fake import FakeLLM, FakeStreamingSTT, FakeSTT, FakeTTS
 from vbench.application.instrumented import Providers
 from vbench.application.ports import Clock
 from vbench.application.results import RunMeta
@@ -30,8 +30,10 @@ def build_clock(config: BenchConfig) -> Clock:
 def build_providers(config: BenchConfig, settings: Settings, clock: Clock) -> Providers:
     match config.providers:
         case FakeProviders() as fake:
+            streaming = config.stt_mode == "streaming"
+            stt_type = FakeStreamingSTT if streaming else FakeSTT
             return Providers(
-                stt=FakeSTT(clock, fake.stt_first_partial_ms, fake.stt_final_ms),
+                stt=stt_type(clock, fake.stt_first_partial_ms, fake.stt_final_ms),
                 llm=FakeLLM(clock, fake.llm_first_token_ms, fake.llm_token_interval_ms),
                 tts=FakeTTS(clock, fake.tts_first_byte_ms, fake.tts_chunk_interval_ms),
             )
@@ -93,6 +95,7 @@ def build_meta(config: BenchConfig, providers: Providers, deterministic: bool) -
         else f"{platform.system()} {platform.machine()}, {os.cpu_count()} CPUs",
         python=platform.python_version() if not deterministic else "deterministic",
         clock=config.clock,
+        stt_mode=config.stt_mode,
         runs=config.runs,
         warmup=config.warmup,
         providers={"stt": providers.stt.name, "llm": providers.llm.name, "tts": providers.tts.name},

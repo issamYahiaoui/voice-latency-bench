@@ -17,6 +17,16 @@ def _ms(value: float) -> str:
     return f"{value:.1f}"
 
 
+def _streaming_note(stt_mode: str) -> list[str]:
+    if stt_mode != "streaming":
+        return []
+    return [
+        "",
+        "Streaming STT: audio is fed in real time, 20 ms at a time. Every time is from end of "
+        "speech, so a partial heard while the user was still talking is negative.",
+    ]
+
+
 def render_markdown(doc: ResultsDocument) -> str:
     meta = doc.meta
     lines = [
@@ -24,6 +34,7 @@ def render_markdown(doc: ResultsDocument) -> str:
         "",
         f"{meta.runs} measured turns per row after {meta.warmup} warm-up turns; "
         f"clock `{meta.clock}`; commit `{meta.commit}`; {meta.machine}; {meta.created_at}.",
+        *_streaming_note(meta.stt_mode),
         "",
         "| Harness | Lang | " + " | ".join(_STAGE_LABELS.values()) + " | Glue |",
         "|---|---|" + "---:|" * (len(_STAGE_LABELS) + 1),

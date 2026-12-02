@@ -14,6 +14,7 @@ from opentelemetry import trace
 from vbench.application.instrumented import InstrumentedTurn, Providers, turn_messages
 from vbench.application.ports import Clock
 from vbench.application.sentences import sentences
+from vbench.application.speech import speak
 from vbench.domain.corpus import Utterance
 from vbench.domain.timings import TurnTimings
 
@@ -31,13 +32,7 @@ class RawPipeline:
             "invoke_agent raw",
             attributes={"gen_ai.operation.name": "invoke_agent", "gen_ai.agent.name": "raw"},
         ):
-            turn = InstrumentedTurn.begin(self.providers, self.clock)
-            transcript = ""
-            async for result in turn.stt.transcribe(
-                utterance.audio.pcm, utterance.audio.sample_rate, utterance.language
-            ):
-                if result.is_final:
-                    transcript = result.text
+            turn, transcript = await self._listen(utterance)
             model = turn.llm.name
             with _tracer.start_as_current_span(
                 f"chat {model}",
@@ -48,6 +43,22 @@ class RawPipeline:
                         if chunk:
                             turn.first_audio()
             return turn.recorder.timings()
+
+    async def _listen(self, utterance: Utterance) -> tuple[InstrumentedTurn, str]:
+        """Transcribe the user's turn; the turn's clock starts when they stop speaking."""
+        clip, language = utterance.audio, utterance.language
+        if self.providers.streaming_stt:
+            turn = InstrumentedTurn.open(self.providers, self.clock)
+            audio = speak(clip, self.clock, turn.end_of_speech)
+            results = turn.streaming_stt.transcribe_stream(audio, clip.sample_rate, language)
+        else:
+            turn = InstrumentedTurn.begin(self.providers, self.clock)
+            results = turn.stt.transcribe(clip.pcm, clip.sample_rate, language)
+        transcript = ""
+        async for result in results:
+            if result.is_final:
+                transcript = result.text
+        return turn, transcript
 
     async def aclose(self) -> None:
         return None

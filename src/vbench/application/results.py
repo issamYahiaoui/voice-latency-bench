@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict
 
 SCHEMA_VERSION = "1"
@@ -59,6 +61,7 @@ class RunMeta(_Model):
     machine: str
     python: str
     clock: str
+    stt_mode: Literal["batch", "streaming"] = "batch"
     runs: int
     warmup: int
     providers: dict[str, str]

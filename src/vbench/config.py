@@ -6,12 +6,13 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, SecretStr
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from vbench.domain.corpus import Language
 
 HarnessName = Literal["raw", "pipecat", "livekit"]
+SttMode = Literal["batch", "streaming"]
 
 
 class _Strict(BaseModel):
@@ -53,6 +54,11 @@ class BenchConfig(_Strict):
     runs: int = Field(default=30, ge=1, description="Measured turns per harness and language.")
     warmup: int = Field(default=3, ge=0, description="Unmeasured turns before measuring.")
     clock: Literal["monotonic", "virtual"] = "monotonic"
+    stt_mode: SttMode = Field(
+        default="batch",
+        description="batch: STT gets the finished utterance. streaming: STT hears it in "
+        "real time, 20 ms at a time, and stt_final is measured from end of speech.",
+    )
     languages: list[Language] = Field(default_factory=lambda: [Language.EN, Language.AR])
     harnesses: list[HarnessName] = Field(default_factory=lambda: ["raw", "pipecat", "livekit"])
     providers: Annotated[FakeProviders | OpenAIProviders, Field(discriminator="kind")] = (
@@ -60,6 +66,15 @@ class BenchConfig(_Strict):
     )
     corpus: Annotated[SyntheticCorpus | FileCorpus, Field(discriminator="kind")] = SyntheticCorpus()
     output: Path = Path("results/latest.json")
+
+    @model_validator(mode="after")
+    def _streaming_needs_a_streaming_stt(self) -> BenchConfig:
+        if self.stt_mode == "streaming" and self.providers.kind != "fake":
+            raise ValueError(
+                f"stt_mode streaming is not available for {self.providers.kind!r} providers: "
+                "their STT takes a finished file"
+            )
+        return self
 
     @classmethod
     def load(cls, path: Path) -> BenchConfig:
