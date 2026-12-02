@@ -1,3 +1,26 @@
+# [0.1.0](https://github.com/issamYahiaoui/voice-latency-bench/compare/v0.0.0...v0.1.0) (2026-12-02)
+
+
+### Bug Fixes
+
+* **corpus:** convert FLEURS float WAV to mono 16-bit PCM ([3d2e0b1](https://github.com/issamYahiaoui/voice-latency-bench/commit/3d2e0b184e51b84c2717d0cfa75fc47f71793fb5))
+* **corpus:** read FLEURS tsv and audio archive from the Hub; the viewer API answers 422 ([ad3c3f9](https://github.com/issamYahiaoui/voice-latency-bench/commit/ad3c3f9312e362370c4317e6fe0fb675f03f7e4c))
+
+
+### Features
+
+* **corpus:** committed lock file with audio hashes, drift check and offline check ([07ed2b1](https://github.com/issamYahiaoui/voice-latency-bench/commit/07ed2b19dd1d3aafbd8dc42e06aad7e77a871512))
+* domain timing model, ports, fakes, raw baseline and vbench CLI ([4ee6dc2](https://github.com/issamYahiaoui/voice-latency-bench/commit/4ee6dc2540fac06434f1aead533520f715f9fe9c))
+* FLEURS corpus manifest and fetcher, per-stage Grafana dashboard ([5132524](https://github.com/issamYahiaoui/voice-latency-bench/commit/5132524ba8bd5c84206e0c202574fb88c127552a))
+* **harnesses:** stream STT during speech through Pipecat and LiveKit Agents ([91988c3](https://github.com/issamYahiaoui/voice-latency-bench/commit/91988c3d529e858fa513bc2504b427eccb80537c))
+* LiveKit Agents harness adapter with integration test; overhead against raw ([51b15a6](https://github.com/issamYahiaoui/voice-latency-bench/commit/51b15a6ca068d59665a028c5e419b3794e73c0cb))
+* OpenTelemetry metrics, JSON turn logs and raw baseline spans ([50d48f0](https://github.com/issamYahiaoui/voice-latency-bench/commit/50d48f06e7afb0b73ba379472c364bcc93852bec))
+* Pipecat harness adapter with integration test against fakes ([dd62e40](https://github.com/issamYahiaoui/voice-latency-bench/commit/dd62e40e678cd030809ca0b0fd1412c0c09a1f32))
+* **raw:** stt_mode streaming in config, results metadata and report ([3e6b300](https://github.com/issamYahiaoui/voice-latency-bench/commit/3e6b30075822dd2959de5198f9fb0394efa56e96))
+* **stt:** streaming STT port fed in real time, with a fake ([1e29136](https://github.com/issamYahiaoui/voice-latency-bench/commit/1e29136fa708d91a85d18b2117583167a305ab67))
+* **web:** results page with sortable table, stage bars, overhead view and language filter ([d9939fe](https://github.com/issamYahiaoui/voice-latency-bench/commit/d9939fef8d395689d8cfd61c1bd859ab1e384e05))
+* **web:** show the run's STT mode ([982ec84](https://github.com/issamYahiaoui/voice-latency-bench/commit/982ec84e78f8fd7fc3340ae79a10c4ed8de1be86))
+
 # Changelog
 
 All notable changes are recorded here by semantic-release from conventional commits.
