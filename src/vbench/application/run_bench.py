@@ -6,7 +6,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
-from vbench.application.ports import SpeechToText, VoicePipeline
+from vbench.application.ports import SpeechToText, StreamingSpeechToText, VoicePipeline
 from vbench.application.results import (
     GroupResult,
     OverheadResult,
@@ -16,6 +16,7 @@ from vbench.application.results import (
     TurnSample,
     WerResult,
 )
+from vbench.application.speech import final_transcript
 from vbench.domain.corpus import Language, Utterance
 from vbench.domain.overhead import overhead_against_baseline
 from vbench.domain.stats import Summary, summarize_glue, summarize_stages
@@ -113,7 +114,9 @@ async def run_bench(
 
 
 async def measure_wer(
-    stt: SpeechToText, corpus: Sequence[Utterance], languages: Sequence[Language]
+    stt: SpeechToText | StreamingSpeechToText,
+    corpus: Sequence[Utterance],
+    languages: Sequence[Language],
 ) -> list[WerResult]:
     """Word error rate of one STT provider per language, over the whole corpus."""
     results: list[WerResult] = []
@@ -121,13 +124,7 @@ async def measure_wer(
         utterances = [u for u in corpus if u.language == language]
         if not utterances:
             continue
-        hypotheses: list[str] = []
-        for u in utterances:
-            final = ""
-            async for t in stt.transcribe(u.audio.pcm, u.audio.sample_rate, language):
-                if t.is_final:
-                    final = t.text
-            hypotheses.append(final)
+        hypotheses = [await final_transcript(stt, u.audio, language) for u in utterances]
         rate = word_error_rate([u.text for u in utterances], hypotheses)
         results.append(
             WerResult(stt=stt.name, language=language.value, wer=rate, utterances=len(utterances))

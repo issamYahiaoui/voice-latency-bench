@@ -14,6 +14,7 @@ from vbench.application.ports import (
     Clock,
     LanguageModel,
     SpeechToText,
+    StreamingSpeechToText,
     TextToSpeech,
     Transcript,
 )
@@ -38,6 +39,29 @@ class InstrumentedSTT:
             if transcript.is_final:
                 self.recorder.mark(Stage.STT_FINAL)
             yield transcript
+
+
+@dataclass(slots=True)
+class InstrumentedStreamingSTT:
+    inner: StreamingSpeechToText
+    recorder: TurnRecorder
+
+    @property
+    def name(self) -> str:
+        return self.inner.name
+
+    async def transcribe_stream(
+        self, audio: AsyncIterator[bytes], sample_rate: int, language: Language
+    ) -> AsyncIterator[Transcript]:
+        async for transcript in self.inner.transcribe_stream(audio, sample_rate, language):
+            self.recorder.mark(Stage.STT_FIRST_PARTIAL)
+            if transcript.is_final:
+                self.recorder.mark(Stage.STT_FINAL)
+            yield transcript
+
+
+class SttModeError(Exception):
+    """A harness asked for the STT in a mode the configured provider does not offer."""
 
 
 @dataclass(slots=True)
@@ -80,11 +104,19 @@ class InstrumentedTTS:
 
 @dataclass(frozen=True, slots=True)
 class Providers:
-    """The three providers a harness is wired to. The same set is given to every harness."""
+    """The three providers a harness is wired to. The same set is given to every harness.
 
-    stt: SpeechToText
+    `stt` is batch (`SpeechToText`, handed the finished utterance) or streaming
+    (`StreamingSpeechToText`, fed the utterance in real time as it is spoken).
+    """
+
+    stt: SpeechToText | StreamingSpeechToText
     llm: LanguageModel
     tts: TextToSpeech
+
+    @property
+    def streaming_stt(self) -> bool:
+        return isinstance(self.stt, StreamingSpeechToText)
 
 
 @dataclass(slots=True)
@@ -92,20 +124,46 @@ class InstrumentedTurn:
     """A recorder plus providers wrapped to mark it; one per turn."""
 
     recorder: TurnRecorder
-    stt: InstrumentedSTT
+    _stt: InstrumentedSTT | InstrumentedStreamingSTT
     llm: InstrumentedLLM
     tts: InstrumentedTTS
 
     @classmethod
-    def begin(cls, providers: Providers, clock: Clock) -> InstrumentedTurn:
+    def open(cls, providers: Providers, clock: Clock) -> InstrumentedTurn:
+        """A turn whose user is about to speak; call `end_of_speech()` when they stop."""
         recorder = TurnRecorder(now_ns=clock.now_ns)
-        recorder.start()
+        stt = providers.stt
         return cls(
             recorder=recorder,
-            stt=InstrumentedSTT(providers.stt, recorder),
+            _stt=InstrumentedStreamingSTT(stt, recorder)
+            if isinstance(stt, StreamingSpeechToText)
+            else InstrumentedSTT(stt, recorder),
             llm=InstrumentedLLM(providers.llm, recorder),
             tts=InstrumentedTTS(providers.tts, recorder),
         )
+
+    @classmethod
+    def begin(cls, providers: Providers, clock: Clock) -> InstrumentedTurn:
+        """A turn whose user has just stopped speaking."""
+        turn = cls.open(providers, clock)
+        turn.end_of_speech()
+        return turn
+
+    def end_of_speech(self) -> None:
+        """The zero of every timing in the turn."""
+        self.recorder.start()
+
+    @property
+    def stt(self) -> InstrumentedSTT:
+        if not isinstance(self._stt, InstrumentedSTT):
+            raise SttModeError("the configured STT streams; use `streaming_stt`")
+        return self._stt
+
+    @property
+    def streaming_stt(self) -> InstrumentedStreamingSTT:
+        if not isinstance(self._stt, InstrumentedStreamingSTT):
+            raise SttModeError("the configured STT is batch; use `stt`")
+        return self._stt
 
     def first_audio(self) -> None:
         """Call where the harness hands audio to its output transport."""
