@@ -1,36 +1,24 @@
 """Fetch the corpus named by corpus/manifest.json from the Hugging Face dataset viewer API.
 
 The selection is a rule, not a hand-picked list: the first `per_language` rows of `split`
-starting at `offset`, for each language's config. Audio and the lock file go to
-corpus/cache/ (not committed); the manifest records the source and its licence.
+starting at `offset`, for each language's config. Audio goes to corpus/cache/ (not
+committed); the returned lock records each clip's path relative to the lock file and its
+SHA-256, so a later fetch can be checked against the committed lock.
 """
 
 from __future__ import annotations
 
 import io
+import os
 import wave
 from pathlib import Path
 
 import httpx
 from pydantic import BaseModel, ConfigDict
 
-from vbench.adapters.corpus_files import CorpusEntry, CorpusFile
-from vbench.domain.corpus import Language
+from vbench.adapters.corpus_files import CorpusEntry, CorpusFile, CorpusManifest, sha256_hex
 
 ROWS_URL = "https://datasets-server.huggingface.co/rows"
-
-
-class CorpusManifest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    source: str
-    source_url: str
-    license: str
-    attribution: str
-    split: str
-    offset: int
-    per_language: int
-    configs: dict[Language, str]
 
 
 class AudioRef(BaseModel):
@@ -63,7 +51,10 @@ def _check_wav(data: bytes) -> None:
             raise ValueError("expected mono 16-bit PCM audio")
 
 
-def fetch_corpus(manifest_path: Path, cache: Path, client: httpx.Client) -> CorpusFile:
+def fetch_corpus(
+    manifest_path: Path, lock_dir: Path, cache: Path, client: httpx.Client
+) -> CorpusFile:
+    """Download the selected rows into `cache`; audio paths are relative to `lock_dir`."""
     manifest = CorpusManifest.model_validate_json(manifest_path.read_text(encoding="utf-8"))
     entries: list[CorpusEntry] = []
     for language, config in manifest.configs.items():
@@ -84,18 +75,16 @@ def fetch_corpus(manifest_path: Path, cache: Path, client: httpx.Client) -> Corp
             audio = client.get(row.audio[0].src)
             audio.raise_for_status()
             _check_wav(audio.content)
-            relative = Path(language.value) / f"{row.id}.wav"
-            (cache / relative).parent.mkdir(parents=True, exist_ok=True)
-            (cache / relative).write_bytes(audio.content)
+            target = cache / language.value / f"{row.id}.wav"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(audio.content)
             entries.append(
                 CorpusEntry(
                     id=f"{language.value}-{row.id}",
                     language=language,
                     text=row.raw_transcription,
-                    audio=relative.as_posix(),
+                    audio=Path(os.path.relpath(target.resolve(), lock_dir.resolve())).as_posix(),
+                    sha256=sha256_hex(audio.content),
                 )
             )
-    corpus = CorpusFile(source=manifest.source_url, license=manifest.license, utterances=entries)
-    cache.mkdir(parents=True, exist_ok=True)
-    (cache / "utterances.json").write_text(corpus.model_dump_json(indent=2), encoding="utf-8")
-    return corpus
+    return CorpusFile(source=manifest.source_url, license=manifest.license, utterances=entries)
