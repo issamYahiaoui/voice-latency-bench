@@ -8,6 +8,7 @@ from typing import Annotated
 
 import typer
 
+from vbench.adapters.corpus_files import CorpusAudioMissingError
 from vbench.adapters.telemetry import configure_telemetry, shutdown_telemetry
 from vbench.application.report import render_markdown
 from vbench.application.results import ResultsDocument, WerResult
@@ -38,7 +39,11 @@ def run(
     except MissingCredentialsError as error:
         typer.echo(f"error: {error}", err=True)
         raise typer.Exit(2) from error
-    plan = build_plan(bench, providers, clock)
+    try:
+        plan = build_plan(bench, providers, clock)
+    except CorpusAudioMissingError as error:
+        typer.echo(f"error: {error}", err=True)
+        raise typer.Exit(2) from error
     observer = configure_telemetry(settings)
 
     async def execute() -> ResultsDocument:
@@ -78,21 +83,56 @@ corpus_app = typer.Typer(no_args_is_help=True, help="Corpus commands.")
 app.add_typer(corpus_app, name="corpus")
 
 
+MANIFEST = Path("corpus/manifest.json")
+LOCK = Path("corpus/utterances.json")
+
+
 @corpus_app.command("fetch")
 def corpus_fetch(
-    manifest: Annotated[Path, typer.Option(exists=True, dir_okay=False)] = Path(
-        "corpus/manifest.json"
-    ),
+    manifest: Annotated[Path, typer.Option(exists=True, dir_okay=False)] = MANIFEST,
+    lock: Annotated[Path, typer.Option(dir_okay=False)] = LOCK,
     cache: Annotated[Path, typer.Option()] = Path("corpus/cache"),
+    update: Annotated[
+        bool, typer.Option(help="Rewrite the lock file instead of checking against it.")
+    ] = False,
 ) -> None:
-    """Download the English and Arabic utterances named by the manifest."""
+    """Download the utterances named by the manifest and check them against the lock file."""
     import httpx
 
     from vbench.adapters.corpus_fetch import fetch_corpus
+    from vbench.adapters.corpus_files import lock_drift, read_lock, write_lock
 
     with httpx.Client(timeout=60, follow_redirects=True) as client:
-        corpus = fetch_corpus(manifest, cache, client)
-    typer.echo(f"{len(corpus.utterances)} utterances ({corpus.license}) written to {cache}")
+        corpus = fetch_corpus(manifest, lock.parent, cache, client)
+    count = f"{len(corpus.utterances)} utterances ({corpus.license})"
+    if update or not lock.exists():
+        write_lock(lock, corpus)
+        typer.echo(f"{count} fetched to {cache}; lock written to {lock}")
+        return
+    drift = lock_drift(read_lock(lock), corpus)
+    for line in drift:
+        typer.echo(f"drift: {line}", err=True)
+    if drift:
+        typer.echo(f"{len(drift)} differences from {lock}; rerun with --update to accept them")
+        raise typer.Exit(1)
+    typer.echo(f"{count} fetched to {cache}; matches {lock}")
+
+
+@corpus_app.command("check")
+def corpus_check(
+    manifest: Annotated[Path, typer.Option(exists=True, dir_okay=False)] = MANIFEST,
+    lock: Annotated[Path, typer.Option(exists=True, dir_okay=False)] = LOCK,
+) -> None:
+    """Check the committed lock file against the manifest, offline."""
+    from vbench.adapters.corpus_files import CorpusManifest, lock_problems, read_lock
+
+    rule = CorpusManifest.model_validate_json(manifest.read_text(encoding="utf-8"))
+    problems = lock_problems(read_lock(lock), rule)
+    for problem in problems:
+        typer.echo(f"problem: {problem}", err=True)
+    if problems:
+        raise typer.Exit(1)
+    typer.echo(f"{lock} matches {manifest}")
 
 
 def main() -> None:

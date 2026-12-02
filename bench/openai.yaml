@@ -11,5 +11,5 @@ providers:
   llm_model: gpt-5.4-mini
   tts_model: gpt-4o-mini-tts
   tts_voice: alloy
-corpus: {kind: file, path: corpus/cache/utterances.json}
+corpus: {kind: file, path: corpus/utterances.json}
 output: results/openai.json
