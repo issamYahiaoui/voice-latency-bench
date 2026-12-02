@@ -30,6 +30,38 @@ class FakeSTT:
 
 
 @dataclass(slots=True)
+class FakeStreamingSTT:
+    """Listens while the user speaks.
+
+    One partial once `first_partial_ms` of audio has arrived, then the final `final_ms`
+    after the audio ends: `final_ms` is the endpointing latency, from end of speech.
+    """
+
+    clock: Clock
+    first_partial_ms: float = 100
+    final_ms: float = 200
+    name: str = "fake-streaming-stt"
+    fixed_text: str = "what is the weather like today"
+
+    async def transcribe_stream(
+        self, audio: AsyncIterator[bytes], sample_rate: int, language: Language
+    ) -> AsyncIterator[Transcript]:
+        words = self.fixed_text.split()
+        partial = Transcript(" ".join(words[: max(1, len(words) // 2)]), is_final=False)
+        heard_ms = 0.0
+        sent_partial = False
+        async for chunk in audio:
+            heard_ms += len(chunk) / 2 / sample_rate * 1000
+            if not sent_partial and heard_ms >= self.first_partial_ms:
+                sent_partial = True
+                yield partial
+        await self.clock.sleep(self.final_ms / 1000)
+        if not sent_partial:
+            yield partial
+        yield Transcript(self.fixed_text, is_final=True)
+
+
+@dataclass(slots=True)
 class FakeLLM:
     clock: Clock
     first_token_ms: float = 300

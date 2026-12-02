@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass
-from typing import Literal, Protocol
+from typing import Literal, Protocol, runtime_checkable
 
 from vbench.domain.corpus import Language, Utterance
 from vbench.domain.timings import TurnTimings
@@ -38,6 +38,22 @@ class SpeechToText(Protocol):
     ) -> AsyncIterator[Transcript]:
         """Transcribe one finished utterance; yield partials, then exactly one final."""
         ...
+
+
+@runtime_checkable
+class StreamingSpeechToText(Protocol):
+    """STT that listens while the user speaks.
+
+    `audio` yields mono 16-bit PCM chunks as they are spoken (20 ms each in a benchmark
+    turn) and ends when the user stops. Partials may arrive at any time; exactly one final
+    follows the end of `audio`.
+    """
+
+    name: str
+
+    def transcribe_stream(
+        self, audio: AsyncIterator[bytes], sample_rate: int, language: Language
+    ) -> AsyncIterator[Transcript]: ...
 
 
 class LanguageModel(Protocol):

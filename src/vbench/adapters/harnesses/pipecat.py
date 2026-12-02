@@ -55,7 +55,7 @@ from pipecat.processors.aggregators.llm_response_universal import (
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 from pipecat.services.llm_service import LLMService
 from pipecat.services.settings import TTSSettings
-from pipecat.services.stt_service import SegmentedSTTService
+from pipecat.services.stt_service import SegmentedSTTService, STTService
 from pipecat.services.tts_service import TextAggregationMode, TTSService
 from pipecat.transcriptions.language import Language as PipecatLanguage
 from pipecat.turns.user_turn_strategies import ExternalUserTurnStrategies
@@ -64,6 +64,7 @@ from pipecat.workers.runner import WorkerRunner
 
 from vbench.application.instrumented import InstrumentedTurn, Providers, turn_messages
 from vbench.application.ports import Clock
+from vbench.application.speech import AudioFeed, speak
 from vbench.domain.corpus import Language, Utterance
 from vbench.domain.timings import TurnTimings
 
@@ -148,6 +149,50 @@ class _PortSTT(SegmentedSTTService):
                 yield TranscriptionFrame(result.text, "", time_now_iso8601())
             else:
                 yield InterimTranscriptionFrame(result.text, "", time_now_iso8601())
+
+
+class _PortStreamingSTT(STTService):
+    """Streams the user's audio to the STT port while they speak, as Pipecat's websocket
+    STT services do: audio goes out per frame, transcripts come back on their own task,
+    and the user stopping asks the service to finalize.
+    """
+
+    def __init__(self, slot: _TurnSlot, sample_rate: int) -> None:
+        super().__init__(  # pyright: ignore[reportUnknownMemberType]
+            sample_rate=sample_rate, audio_passthrough=False, ttfs_p99_latency=0.0
+        )
+        self._slot = slot
+        self._feed: AudioFeed | None = None
+
+    async def process_frame(self, frame: Frame, direction: FrameDirection):
+        if isinstance(frame, VADUserStartedSpeakingFrame):
+            self._feed = AudioFeed()
+            self.create_task(self._listen(self._feed), name="vbench_stt_stream")  # pyright: ignore[reportUnknownMemberType]
+        await super().process_frame(frame, direction)
+        if isinstance(frame, VADUserStoppedSpeakingFrame) and self._feed is not None:
+            self.request_finalize()
+            self._feed.end()
+            self._feed = None
+
+    async def run_stt(self, audio: bytes) -> AsyncGenerator[Frame | None, None]:
+        if self._feed is not None:
+            self._feed.put(audio)
+        yield None
+
+    async def _listen(self, feed: AudioFeed) -> None:
+        turn = self._slot.current()
+        stt = turn.streaming_stt
+        try:
+            async for result in stt.transcribe_stream(feed, self.sample_rate, self._slot.language):
+                if result.is_final:
+                    self.confirm_finalize()
+                    await self.push_frame(TranscriptionFrame(result.text, "", time_now_iso8601()))
+                else:
+                    await self.push_frame(
+                        InterimTranscriptionFrame(result.text, "", time_now_iso8601())
+                    )
+        except Exception as error:
+            await self.push_error(f"{self}: transcription failed: {error}", exception=error)
 
 
 class _PortLLM(LLMService):
@@ -237,7 +282,9 @@ class _Session:
         )
         pipeline = Pipeline(
             [
-                _PortSTT(self._slot, sample_rate),
+                _PortStreamingSTT(self._slot, sample_rate)
+                if providers.streaming_stt
+                else _PortSTT(self._slot, sample_rate),
                 aggregators.user(),
                 _PortLLM(self._slot),
                 _PortTTS(self._slot, providers.tts.sample_rate),
@@ -278,6 +325,7 @@ class _Session:
 
     async def run_turn(self, utterance: Utterance) -> TurnTimings:
         self._slot.open(utterance)
+        self._context.set_messages([])
         frames: list[Frame] = []
         if utterance.language != self._spoken_language:
             # Retunes the TTS service's sentence aggregator to the reply's language.
@@ -285,23 +333,39 @@ class _Session:
             frames.append(TTSUpdateSettingsFrame(delta=delta))
             self._spoken_language = utterance.language
         frames += [VADUserStartedSpeakingFrame(), UserStartedSpeakingFrame()]
-        frames += [
-            InputAudioRawFrame(chunk, utterance.audio.sample_rate, 1)
-            for chunk in utterance.audio.chunks(_INPUT_CHUNK_MS)
-        ]
-        await self._worker.queue_frames(frames)
-        await self._until(self._slot.audio_buffered.wait())
-
-        # The user has finished speaking and all their audio is in: the turn starts.
-        self._context.set_messages([])
-        turn = InstrumentedTurn.begin(self.providers, self.clock)
-        self._slot.turn = turn
+        if self.providers.streaming_stt:
+            turn = await self._speak(utterance, frames)
+        else:
+            turn = await self._hand_over(utterance, frames)
         await self._worker.queue_frames([VADUserStoppedSpeakingFrame(), UserStoppedSpeakingFrame()])
         done = self._slot.done
         assert done is not None
         await self._until(done)
         self._slot.turn = None
         return turn.recorder.timings()
+
+    async def _hand_over(self, utterance: Utterance, frames: list[Frame]) -> InstrumentedTurn:
+        """Batch STT: queue the whole utterance; the turn starts once the STT has all of it."""
+        frames += [
+            InputAudioRawFrame(chunk, utterance.audio.sample_rate, 1)
+            for chunk in utterance.audio.chunks(_INPUT_CHUNK_MS)
+        ]
+        await self._worker.queue_frames(frames)
+        await self._until(self._slot.audio_buffered.wait())
+        turn = InstrumentedTurn.begin(self.providers, self.clock)
+        self._slot.turn = turn
+        return turn
+
+    async def _speak(self, utterance: Utterance, frames: list[Frame]) -> InstrumentedTurn:
+        """Streaming STT: queue each 20 ms frame as it is spoken; the turn starts when the
+        last one is handed to the pipeline."""
+        turn = InstrumentedTurn.open(self.providers, self.clock)
+        self._slot.turn = turn
+        await self._worker.queue_frames(frames)
+        rate = utterance.audio.sample_rate
+        async for chunk in speak(utterance.audio, self.clock, turn.end_of_speech):
+            await self._worker.queue_frames([InputAudioRawFrame(chunk, rate, 1)])
+        return turn
 
     async def _until(self, awaitable: Awaitable[Any]) -> None:
         """Wait for `awaitable`, failing if the pipeline stops first or never answers."""

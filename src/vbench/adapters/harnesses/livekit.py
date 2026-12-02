@@ -48,7 +48,8 @@ from livekit.agents.language import LanguageCode
 from livekit.agents.voice import Agent, AgentSession, io
 
 from vbench.application.instrumented import SYSTEM_PROMPT, InstrumentedTurn, Providers
-from vbench.application.ports import ChatMessage, Clock
+from vbench.application.ports import ChatMessage, Clock, Transcript
+from vbench.application.speech import AudioFeed, speak
 from vbench.domain.corpus import AudioClip, Language, Utterance
 from vbench.domain.timings import TurnTimings
 
@@ -90,13 +91,14 @@ class _TurnSlot:
 
 
 class _PortSTT(stt.STT[Never]):
-    def __init__(self, slot: _TurnSlot) -> None:
+    def __init__(self, slot: _TurnSlot, *, streaming: bool) -> None:
         super().__init__(
             capabilities=stt.STTCapabilities(
                 streaming=True, interim_results=True, manual_flush=True, offline_recognize=False
             )
         )
         self._slot = slot
+        self.streaming = streaming
         self._open_streams = 0
         self.stream_open = asyncio.Event()
 
@@ -135,6 +137,9 @@ class _PortSpeechStream(stt.RecognizeStream):
         self._closed = False
 
     async def _run(self) -> None:
+        if self._owner.streaming:
+            await self._run_streaming()
+            return
         pcm = bytearray()
         sample_rate = 0
         async for item in self._input_ch:
@@ -145,13 +150,40 @@ class _PortSpeechStream(stt.RecognizeStream):
                 await self._transcribe(bytes(pcm), sample_rate)
                 pcm.clear()
 
+    async def _run_streaming(self) -> None:
+        """Send each frame to the port as LiveKit forwards it; the flush ends the audio."""
+        feed: AudioFeed | None = None
+        listening: asyncio.Task[None] | None = None
+        async for item in self._input_ch:
+            if isinstance(item, rtc.AudioFrame):
+                if feed is None:
+                    feed = AudioFeed()
+                    listening = asyncio.create_task(self._listen(feed, item.sample_rate))
+                feed.put(item.data.tobytes())
+            elif feed is not None and listening is not None:
+                feed.end()
+                await listening
+                feed, listening = None, None
+        if listening is not None:
+            await utils.aio.cancel_and_wait(listening)
+
+    async def _listen(self, feed: AudioFeed, sample_rate: int) -> None:
+        language = self._slot.language
+        with self._slot.guard() as turn:
+            stt = turn.streaming_stt
+            async for result in stt.transcribe_stream(feed, sample_rate, language):
+                self._emit(result, language)
+
     async def _transcribe(self, pcm: bytes, sample_rate: int) -> None:
         language = self._slot.language
         with self._slot.guard() as turn:
             async for result in turn.stt.transcribe(pcm, sample_rate, language):
-                data = stt.SpeechData(language=LanguageCode(language), text=result.text)
-                kind = _FINAL if result.is_final else _INTERIM
-                self._event_ch.send_nowait(stt.SpeechEvent(type=kind, alternatives=[data]))
+                self._emit(result, language)
+
+    def _emit(self, result: Transcript, language: Language) -> None:
+        data = stt.SpeechData(language=LanguageCode(language), text=result.text)
+        kind = _FINAL if result.is_final else _INTERIM
+        self._event_ch.send_nowait(stt.SpeechEvent(type=kind, alternatives=[data]))
 
     async def aclose(self) -> None:
         if not self._closed:
@@ -320,7 +352,7 @@ class _Live:
 
 
 async def _start(slot: _TurnSlot, providers: Providers) -> _Live:
-    port_stt = _PortSTT(slot)
+    port_stt = _PortSTT(slot, streaming=providers.streaming_stt)
     session: AgentSession[None] = AgentSession(
         stt=port_stt,
         llm=_PortLLM(slot),
@@ -368,13 +400,11 @@ class LiveKitPipeline:
         if self._live is None:
             self._live = await _start(self._slot, self.providers)
         live = self._live
-        live.audio_in.feed(_frames(utterance.audio))
-        await live.audio_in.drained()
-        await live.stt.stream_open.wait()
-
-        turn = InstrumentedTurn.begin(self.providers, self.clock)
-        self._slot.begin(turn, utterance.language)
         try:
+            if self.providers.streaming_stt:
+                turn = await self._speak(live, utterance)
+            else:
+                turn = await self._hand_over(live, utterance)
             await self._commit_and_play(live)
         except BaseException:
             await self.aclose()  # a provider error can stop LiveKit's STT pipeline for good
@@ -383,6 +413,27 @@ class LiveKitPipeline:
             self._slot.turn = None
         await live.agent.update_chat_ctx(live.fresh_ctx)
         return turn.recorder.timings()
+
+    async def _hand_over(self, live: _Live, utterance: Utterance) -> InstrumentedTurn:
+        """Batch STT: the turn starts once LiveKit has taken every frame of the utterance."""
+        live.audio_in.feed(_frames(utterance.audio))
+        await live.audio_in.drained()
+        await live.stt.stream_open.wait()
+        turn = InstrumentedTurn.begin(self.providers, self.clock)
+        self._slot.begin(turn, utterance.language)
+        return turn
+
+    async def _speak(self, live: _Live, utterance: Utterance) -> InstrumentedTurn:
+        """Streaming STT: feed each 20 ms frame as it is spoken; the turn starts when the
+        last one is handed to LiveKit, and the commit follows once LiveKit has taken it."""
+        await live.stt.stream_open.wait()
+        turn = InstrumentedTurn.open(self.providers, self.clock)
+        self._slot.begin(turn, utterance.language)
+        rate = utterance.audio.sample_rate
+        async for chunk in speak(utterance.audio, self.clock, turn.end_of_speech):
+            live.audio_in.feed([rtc.AudioFrame(chunk, rate, 1, len(chunk) // 2)])
+        await live.audio_in.drained()
+        return turn
 
     async def _commit_and_play(self, live: _Live) -> None:
         commit = live.session.commit_user_turn(

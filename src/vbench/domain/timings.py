@@ -58,19 +58,22 @@ class TurnTimings:
 
 @dataclass(slots=True)
 class TurnRecorder:
-    """Records the first occurrence of each stage against a monotonic nanosecond clock."""
+    """Records the first occurrence of each stage against a monotonic nanosecond clock.
+
+    `start()` marks the end of user speech, the zero of every timing. A stage marked before
+    it (a streaming STT partial heard while the user is still talking) gets a negative time.
+    """
 
     now_ns: Callable[[], int]
     _start_ns: int | None = None
     _marks: dict[Stage, int] = field(default_factory=dict[Stage, int])
 
     def start(self) -> None:
+        if self._start_ns is not None:
+            raise RuntimeError("TurnRecorder.start called twice")
         self._start_ns = self.now_ns()
-        self._marks.clear()
 
     def mark(self, stage: Stage) -> None:
-        if self._start_ns is None:
-            raise RuntimeError("TurnRecorder.mark called before start")
         self._marks.setdefault(stage, self.now_ns())
 
     def has(self, stage: Stage) -> bool:

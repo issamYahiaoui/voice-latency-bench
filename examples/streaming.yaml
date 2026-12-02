@@ -1,0 +1,14 @@
+# Streaming STT: each harness hears the utterance in 20 ms chunks at real-time pace, and
+# every stage is timed from end of speech. On the virtual clock the run repeats exactly.
+runs: 30
+warmup: 3
+clock: virtual
+stt_mode: streaming
+harnesses: [raw, pipecat, livekit]
+languages: [en, ar]
+providers:
+  kind: fake
+  stt_first_partial_ms: 100 # audio heard before the first partial
+  stt_final_ms: 200 # endpointing latency: final transcript after end of speech
+corpus: {kind: synthetic, per_language: 20}
+output: results/streaming-virtual.json

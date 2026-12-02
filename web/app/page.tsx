@@ -14,6 +14,7 @@ function MetaLine({ meta }: { meta: RunMeta }) {
     ["machine", meta.machine],
     ["date", meta.created_at],
     ["clock", meta.clock],
+    ["stt", meta.stt_mode === "streaming" ? "streaming, fed in real time" : "batch"],
     ["runs", `${meta.runs} measured, ${meta.warmup} warm-up`],
     ["python", meta.python],
     ["providers", providers || "–"],

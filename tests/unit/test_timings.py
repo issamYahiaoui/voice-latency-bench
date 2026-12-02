@@ -56,6 +56,30 @@ def test_missing_stage_is_a_typed_error() -> None:
     assert Stage.FIRST_AUDIO in error.value.stages
 
 
-def test_mark_before_start_fails() -> None:
+def test_mark_before_end_of_speech_is_negative() -> None:
+    clock = StepClock()
+    recorder = TurnRecorder(now_ns=clock)
+    clock.t = 1_000_000_000  # a streaming partial while the user is still talking
+    recorder.mark(Stage.STT_FIRST_PARTIAL)
+    clock.t = 1_500_000_000
+    recorder.start()  # end of speech
+    for i, stage in enumerate(list(Stage)[1:], start=1):
+        clock.t = 1_500_000_000 + i * 1_000_000
+        recorder.mark(stage)
+    timings = recorder.timings()
+    assert timings.stt_first_partial_ms == -500.0
+    assert timings.stt_final_ms == 1.0
+
+
+def test_timings_before_start_fails() -> None:
+    recorder = TurnRecorder(now_ns=StepClock())
+    recorder.mark(Stage.STT_FINAL)
     with pytest.raises(RuntimeError):
-        TurnRecorder(now_ns=StepClock()).mark(Stage.STT_FINAL)
+        recorder.timings()
+
+
+def test_start_twice_fails() -> None:
+    recorder = TurnRecorder(now_ns=StepClock())
+    recorder.start()
+    with pytest.raises(RuntimeError):
+        recorder.start()
