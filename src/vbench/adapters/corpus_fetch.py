@@ -4,9 +4,9 @@ The selection is a rule, not a hand-picked list: for each language's config, the
 `per_language` sentences of `{split}.tsv` from `offset`, one recording each (FLEURS has
 several speakers per sentence; the first row of each sentence id is kept). Audio comes from
 `audio/{split}.tar.gz`, read as a stream and closed once every selected clip is found. The
-dataset viewer API answers 422 for FLEURS, so the raw files are read directly. Audio goes
-to corpus/cache/ (not committed); the returned lock records each clip's path relative to
-the lock file and its SHA-256.
+dataset viewer API answers 422 for FLEURS, so the raw files are read directly. FLEURS float
+WAV is converted to mono 16-bit PCM. Audio goes to corpus/cache/ (not committed); the
+returned lock records each clip's path relative to the lock file and its SHA-256.
 """
 
 from __future__ import annotations
@@ -14,7 +14,6 @@ from __future__ import annotations
 import io
 import os
 import tarfile
-import wave
 from collections.abc import Iterator
 from pathlib import Path, PurePosixPath
 
@@ -22,6 +21,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict
 
 from vbench.adapters.corpus_files import CorpusEntry, CorpusFile, CorpusManifest, sha256_hex
+from vbench.adapters.wav_convert import WavFormatError, normalise_wav
 from vbench.domain.corpus import Language
 
 
@@ -59,16 +59,11 @@ class _StreamReader(io.RawIOBase):
         return size
 
 
-def _check_wav(data: bytes, name: str) -> None:
+def _normalise(data: bytes, name: str) -> bytes:
     try:
-        with wave.open(io.BytesIO(data), "rb") as wav:
-            channels, width = wav.getnchannels(), wav.getsampwidth()
-    except wave.Error as error:
-        raise CorpusFetchError(f"{name}: not PCM WAV ({error})") from error
-    if channels != 1 or width != 2:
-        raise CorpusFetchError(
-            f"{name}: {channels} channels, {width * 8}-bit; expected mono 16-bit"
-        )
+        return normalise_wav(data)
+    except WavFormatError as error:
+        raise CorpusFetchError(f"{name}: {error}") from error
 
 
 def parse_tsv(text: str, offset: int, count: int) -> list[TsvRow]:
@@ -130,8 +125,7 @@ def fetch_corpus(
     for language, config in manifest.configs.items():
         rows, audio = _fetch_language(manifest, language, config, client)
         for row in rows:
-            data = audio[row.file_name]
-            _check_wav(data, row.file_name)
+            data = _normalise(audio[row.file_name], row.file_name)
             target = cache / language.value / f"{row.id}.wav"
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
