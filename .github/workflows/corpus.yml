@@ -1,0 +1,50 @@
+name: Corpus lock
+
+# Fetches the FLEURS utterances named by corpus/manifest.json on a GitHub runner (the
+# dataset viewer API is reachable here), checks them against the committed lock file, and
+# commits the lock when it is missing. Audio is never committed.
+
+on:
+  push:
+    branches: [build]
+    paths:
+      - corpus/manifest.json
+      - src/vbench/adapters/corpus_fetch.py
+      - .github/workflows/corpus.yml
+  workflow_dispatch:
+    inputs:
+      update:
+        description: Rewrite corpus/utterances.json from a fresh fetch
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: corpus-${{ github.ref }}
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync --all-extras --frozen
+      - name: Fetch and check against the lock
+        env:
+          UPDATE: ${{ inputs.update && '--update' || '' }}
+        run: |
+          uv run vbench corpus fetch $UPDATE
+          uv run vbench corpus check
+      - name: Commit the lock file if it changed
+        run: |
+          git add corpus/utterances.json
+          if git diff --cached --quiet; then
+            echo "::notice title=Corpus lock::corpus/utterances.json matches the live dataset."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(corpus): lock the FLEURS utterance list from the live API"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
