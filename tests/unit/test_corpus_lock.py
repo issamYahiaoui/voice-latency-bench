@@ -23,6 +23,7 @@ from vbench.domain.corpus import Language
 MANIFEST = CorpusManifest(
     source="google/fleurs",
     source_url="https://example.test",
+    base_url="https://hub.test/data",
     license="CC-BY-4.0",
     attribution="test",
     split="test",

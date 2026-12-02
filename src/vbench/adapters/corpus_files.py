@@ -23,6 +23,7 @@ class CorpusManifest(BaseModel):
 
     source: str
     source_url: str
+    base_url: str
     license: str
     attribution: str
     split: str

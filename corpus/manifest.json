@@ -1,10 +1,14 @@
 {
   "source": "google/fleurs",
   "source_url": "https://huggingface.co/datasets/google/fleurs",
+  "base_url": "https://huggingface.co/datasets/google/fleurs/resolve/main/data",
   "license": "CC-BY-4.0",
   "attribution": "Conneau et al., FLEURS: Few-shot Learning Evaluation of Universal Representations of Speech (2022)",
   "split": "test",
   "offset": 0,
   "per_language": 20,
-  "configs": {"en": "en_us", "ar": "ar_eg"}
+  "configs": {
+    "en": "en_us",
+    "ar": "ar_eg"
+  }
 }

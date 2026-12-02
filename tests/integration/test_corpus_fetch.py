@@ -1,11 +1,13 @@
 import io
 import json
+import tarfile
 import wave
 from pathlib import Path
 
 import httpx
+import pytest
 
-from vbench.adapters.corpus_fetch import fetch_corpus
+from vbench.adapters.corpus_fetch import CorpusFetchError, fetch_corpus
 from vbench.adapters.corpus_files import load_corpus, lock_drift, write_lock
 
 
@@ -19,26 +21,34 @@ def _wav() -> bytes:
     return buffer.getvalue()
 
 
+def _tsv(config: str, sentences: int) -> str:
+    # Two speakers per sentence, as in FLEURS; only the first recording is selected.
+    lines = [
+        f"{1000 + i}\t{config}-{i}-{speaker}.wav\t{config} sentence {i}\tx\tx\t1600\tFEMALE"
+        for i in range(sentences)
+        for speaker in (0, 1)
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def _archive(config: str, sentences: int) -> bytes:
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w:gz") as archive:
+        for i in range(sentences):
+            for speaker in (0, 1):
+                data = _wav()
+                info = tarfile.TarInfo(f"test/{config}-{i}-{speaker}.wav")
+                info.size = len(data)
+                archive.addfile(info, io.BytesIO(data))
+    return buffer.getvalue()
+
+
 def _handler(request: httpx.Request) -> httpx.Response:
-    if request.url.path == "/rows":
-        config = request.url.params["config"]
-        rows = [
-            {
-                "row_idx": i,
-                "row": {
-                    "id": 100 + i,
-                    "transcription": "x",
-                    "raw_transcription": f"{config} sentence {i}",
-                    "audio": [
-                        {"src": f"https://assets.test/{config}/{i}.wav", "type": "audio/wav"}
-                    ],
-                    "gender": 0,
-                },
-            }
-            for i in range(int(request.url.params["length"]))
-        ]
-        return httpx.Response(200, json={"features": [], "rows": rows})
-    return httpx.Response(200, content=_wav())
+    parts = request.url.path.split("/")
+    config = parts[-3] if parts[-2] == "audio" else parts[-2]
+    if request.url.path.endswith(".tsv"):
+        return httpx.Response(200, text=_tsv(config, 3))
+    return httpx.Response(200, content=_archive(config, 3))
 
 
 def _manifest(tmp_path: Path) -> Path:
@@ -48,6 +58,7 @@ def _manifest(tmp_path: Path) -> Path:
             {
                 "source": "google/fleurs",
                 "source_url": "https://example.test",
+                "base_url": "https://hub.test/data",
                 "license": "CC-BY-4.0",
                 "attribution": "test",
                 "split": "test",
@@ -66,7 +77,8 @@ def test_fetch_produces_a_lock_that_loads_from_its_own_directory(tmp_path: Path)
         corpus = fetch_corpus(_manifest(tmp_path), lock.parent, tmp_path / "corpus/cache", client)
     write_lock(lock, corpus)
     assert len(corpus.utterances) == 4
-    assert corpus.utterances[0].audio == "cache/en/100.wav"
+    assert [e.id for e in corpus.utterances] == ["en-1000", "en-1001", "ar-1000", "ar-1001"]
+    assert corpus.utterances[0].audio == "cache/en/1000.wav"
     assert all(e.sha256 for e in corpus.utterances)
     loaded = load_corpus(lock)
     assert {u.language.value for u in loaded} == {"en", "ar"}
@@ -81,3 +93,16 @@ def test_a_second_fetch_matches_the_committed_lock(tmp_path: Path) -> None:
         second = fetch_corpus(manifest, tmp_path, tmp_path / "cache2", client)
     assert [e.sha256 for e in first.utterances] == [e.sha256 for e in second.utterances]
     assert lock_drift(first, first) == []
+
+
+def test_missing_clip_is_a_fetch_error(tmp_path: Path) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith(".tsv"):
+            return httpx.Response(200, text=_tsv("en_us", 3))
+        return httpx.Response(200, content=_archive("en_us", 1))
+
+    with (
+        httpx.Client(transport=httpx.MockTransport(handler)) as client,
+        pytest.raises(CorpusFetchError, match="not in the archive"),
+    ):
+        fetch_corpus(_manifest(tmp_path), tmp_path, tmp_path / "cache", client)
