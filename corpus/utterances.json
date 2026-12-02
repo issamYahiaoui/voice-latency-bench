@@ -1,0 +1,286 @@
+{
+  "source": "https://huggingface.co/datasets/google/fleurs",
+  "license": "CC-BY-4.0",
+  "utterances": [
+    {
+      "id": "en-1980",
+      "language": "en",
+      "text": "Unfortunately, studying traffic flow is difficult because driver behavior cannot be predicted with one-hundred percent certainty.",
+      "audio": "cache/en/1980.wav",
+      "sha256": "c993768529415e07f8f07ca6d3b4dfdc85fef4d67dd3e1a1a518915b0a1f74cc"
+    },
+    {
+      "id": "en-1914",
+      "language": "en",
+      "text": "Twentieth century research has shown that there are two pools of genetic variation: hidden and expressed.",
+      "audio": "cache/en/1914.wav",
+      "sha256": "1a2402c2b58fbda4499af9c3dd78d10ff5498b65800879c0cb9aa93397b8c926"
+    },
+    {
+      "id": "en-1771",
+      "language": "en",
+      "text": "Remember that even though music on the main stages may have finished, there may be sections of the festival that will keep playing music until late into the night.",
+      "audio": "cache/en/1771.wav",
+      "sha256": "a30996b8d6f5618d322197d74e6e24ca640a48ae4fcaa398209eabd323575467"
+    },
+    {
+      "id": "en-1669",
+      "language": "en",
+      "text": "Police superintendent Chandra Shekhar Solanki said the accused appeared in court with covered faces.",
+      "audio": "cache/en/1669.wav",
+      "sha256": "0badc6e633db0cb0bc50724a1a73f282b57781de11c24428e0a519a8c88a5040"
+    },
+    {
+      "id": "en-1949",
+      "language": "en",
+      "text": "The term bug is used by entomologists in a formal sense for this group of insects.",
+      "audio": "cache/en/1949.wav",
+      "sha256": "7596aa1e3d64ff15a683b72c01829e6b7e650ee8e5f3738493d24bddec37e76c"
+    },
+    {
+      "id": "en-1832",
+      "language": "en",
+      "text": "Popular sports include football, basketball, volleyball, water-polo, fencing, rugby, cycling, ice hockey, roller hockey and F1 motor racing.",
+      "audio": "cache/en/1832.wav",
+      "sha256": "4a20280493125486039aa26b3f3ff00c79dc39c4c81fd20702f66c38dcdf0a72"
+    },
+    {
+      "id": "en-1915",
+      "language": "en",
+      "text": "You can use boda-boda (motorcycle taxi) to get around Goma. The normal (local) price is ~500 Congolese Francs for the short ride.",
+      "audio": "cache/en/1915.wav",
+      "sha256": "8f37eb46430eb583ea77f1b2a530732671a1b22b041e938cb0a593ad205966c6"
+    },
+    {
+      "id": "en-1699",
+      "language": "en",
+      "text": "Bishkek was described as sinking into a state of \"anarchy\" by one observer, as gangs of people roamed the streets and plundered stores of consumer goods.",
+      "audio": "cache/en/1699.wav",
+      "sha256": "94cd6a28725f1cd1ffc12f7083bd0fd20815cb29f8375d7d5e390b607d56d0a8"
+    },
+    {
+      "id": "en-1673",
+      "language": "en",
+      "text": "During the Revolutionary War, the thirteen states first formed a weak central government—with the Congress being its only component—under the Articles of Confederation.",
+      "audio": "cache/en/1673.wav",
+      "sha256": "adf1ff175773c5cd884a3c0c098867c8878a0aeaf12f7db23ead8e5ad3b6ec72"
+    },
+    {
+      "id": "en-1877",
+      "language": "en",
+      "text": "Current senator and Argentine First Lady Cristina Fernandez de Kirchner announced her presidential candidacy yesterday evening in La Plata, a city 50 kilometers (31 miles) away from Buenos Aires.",
+      "audio": "cache/en/1877.wav",
+      "sha256": "698eb2d29142782f68dfa55fcc1d91de0a29b6afbbb2357abb0f47e4b3ba12fc"
+    },
+    {
+      "id": "en-1860",
+      "language": "en",
+      "text": "The governor's office said nineteen of the injured were police officers.",
+      "audio": "cache/en/1860.wav",
+      "sha256": "ce69530545949e790135ea6ee5a98d3c754dab12c0a07baaf350fd9ce97a774b"
+    },
+    {
+      "id": "en-1935",
+      "language": "en",
+      "text": "However, that is not true. Although there is something written on the back of the document, it is not a treasure map.",
+      "audio": "cache/en/1935.wav",
+      "sha256": "e95529db68da3ab3199011557aa5a0c3938c9e6623dc6bcadaa2cd1d072a2ed7"
+    },
+    {
+      "id": "en-1674",
+      "language": "en",
+      "text": "In some areas boiling water for a minute is enough, in others several minutes are needed.",
+      "audio": "cache/en/1674.wav",
+      "sha256": "0daebea0d3230ee701e4c7c0ac6e8e0476a2461a1e2ebef5dad1c9edf8396886"
+    },
+    {
+      "id": "en-1675",
+      "language": "en",
+      "text": "All nouns, alongside the word Sie for you, always begin with a capital letter, even in the middle of a sentence.",
+      "audio": "cache/en/1675.wav",
+      "sha256": "0075d67b055223132de7512f61a91f3c8d5ed2cf4d0df69103d779dbe09a34eb"
+    },
+    {
+      "id": "en-1728",
+      "language": "en",
+      "text": "The cabbage juice changes color depending on how acidic or basic (alkaline) the chemical is.",
+      "audio": "cache/en/1728.wav",
+      "sha256": "defa7713ad42e8c7047e2880adbf165874e2e2d1359b187d6c2fb972e23a0c49"
+    },
+    {
+      "id": "en-1798",
+      "language": "en",
+      "text": "In its early days, the show was featured solely at the long-running internet radio site TogiNet Radio, a site focused on talk radio.",
+      "audio": "cache/en/1798.wav",
+      "sha256": "2788bc25f8a1da5633f995e09ecc268d2f8b10f387fa5f17269c64158406ac28"
+    },
+    {
+      "id": "en-1924",
+      "language": "en",
+      "text": "Four skiers in the women's sitting group failed to finish their runs, and 45 of the 117 total skiers in the Giant Slalom failed to rank in the race.",
+      "audio": "cache/en/1924.wav",
+      "sha256": "34009655819ff5355d12de1adb661b2b8bc11864e6d7e78240909a41336b2df2"
+    },
+    {
+      "id": "en-1684",
+      "language": "en",
+      "text": "Apia is the capital of Samoa. The town is on the island of Upolu and has a population of just under 40,000.",
+      "audio": "cache/en/1684.wav",
+      "sha256": "4ac35fe53c9b5e0d0b02b3b115be447abadffb30193cd6eb3510379c49ad7e3b"
+    },
+    {
+      "id": "en-1936",
+      "language": "en",
+      "text": "Perry stated that he would \"return to Texas to assess the results of tonight's caucus, determine whether there is a path forward for myself in this race\", but later said that he would remain in the race and compete in the January 21 South Carolina primary.",
+      "audio": "cache/en/1936.wav",
+      "sha256": "7a0efd6fe99749911778c07083fe12a647036c0fe07d6c41de580c37cff3ed66"
+    },
+    {
+      "id": "en-1661",
+      "language": "en",
+      "text": "He did not set a figure for the cuts, saying they will be made based on China's economic output.",
+      "audio": "cache/en/1661.wav",
+      "sha256": "42889a85d0a93ab020f879fd0bc1e451e89dc0d83e61d076b940dfa18cbe440c"
+    },
+    {
+      "id": "ar-1961",
+      "language": "ar",
+      "text": "ومن بين أكثر الطرق شيوعاً التي تستخدم لتوضيح أهمية التنشئة الاجتماعية، الاعتماد على الحالات القليلة المؤسفة للأطفال الذين عانوا، من خلال الإهمال أو سوء الحظ أو الإيذاء المتعمد، غير مرتبطين اجتماعياً من جانب البالغين أثناء نشأتهم.",
+      "audio": "cache/ar/1961.wav",
+      "sha256": "14cbf57dae040b76fc2dce5c324ecc14ef878b3df9a524e6e147d8cced2e9c03"
+    },
+    {
+      "id": "ar-1679",
+      "language": "ar",
+      "text": "قامت فرقة إيروشميث بإلغاء باقي حفلاتهم في جولتهم الموسيقية.",
+      "audio": "cache/ar/1679.wav",
+      "sha256": "378116612c3b120664315ede4fc898e214c0e51ce2e46ac98da811e0956514dd"
+    },
+    {
+      "id": "ar-2002",
+      "language": "ar",
+      "text": "سَيسْمح ذلك للاعبين بالتحكم في الأفعال والحركات في ألعاب الفيديو عن طريق التلويح بالجهاز في الهواء.",
+      "audio": "cache/ar/2002.wav",
+      "sha256": "0d03d887925327f4f12f727d30fb39ea535518edfed7bf47bf3b5e215882412e"
+    },
+    {
+      "id": "ar-1924",
+      "language": "ar",
+      "text": "فشلت أربع متزلّجات ضمن فريق المعوقين من إكمال أشواطهن، وفشل 45 من إجمالي 117 متزلّجة في سباق التعرّج العملاق في الحصول على ترتيب في السباق.",
+      "audio": "cache/ar/1924.wav",
+      "sha256": "3745e5f6886ca2ae619a65c07c5b92a08e130ad106e2217d26e4e1e58a0a2134"
+    },
+    {
+      "id": "ar-1673",
+      "language": "ar",
+      "text": "أثناء الحرب الثورية، شكلت الولايات الثلاث عشرة أولاً حكومة مركزية ضعيفة ـ وكان الكونغرس يشكل العنصر الوحيد فيها ـ في ظل النظام الأساسي للاتحاد الفيدرالي.",
+      "audio": "cache/ar/1673.wav",
+      "sha256": "08e12e3bfe327d034c5b1eb768836221793e469836fc08bb6f21f4044fae307e"
+    },
+    {
+      "id": "ar-1773",
+      "language": "ar",
+      "text": "انقطاع النوم هو عملية الاستيقاظ عن عمد خلال فترة نومك الطبيعية والنوم بعد فترة قصيرة (من 10 إلى 60 دقيقة).",
+      "audio": "cache/ar/1773.wav",
+      "sha256": "0c28d851685965507be90f4ea8e86444282b4b27168bb0d645798ec85be2a3cc"
+    },
+    {
+      "id": "ar-1676",
+      "language": "ar",
+      "text": "يوجد رسوم يومية للحفاظ على المنتزه والدخول إليه،أسوة بجميع المتنزهات الوطنية في جنوب إفريقيا.",
+      "audio": "cache/ar/1676.wav",
+      "sha256": "2d2f455ff911af1acc24a5052369cadc693a25789b05dc02f0d3b48d54ebc9c8"
+    },
+    {
+      "id": "ar-1990",
+      "language": "ar",
+      "text": "كما يمكن للمدونات المساعدة في تحسين كتابة الطلاب. في حين يبدأ الطلاب في الأغلب تجربتهم في المدونات بقواعد نحوية وإملائية غير متقنة، فإن وجود جمهور يغير ذلك بشكل عام.",
+      "audio": "cache/ar/1990.wav",
+      "sha256": "515a20536ee4927c158e7d6680d5763697d01e2a2fb272970d6aff68720ee0f7"
+    },
+    {
+      "id": "ar-1860",
+      "language": "ar",
+      "text": "وقال مكتب المحافظ أن ١٩ من المصابين كانوا من ضباط الشرطة.",
+      "audio": "cache/ar/1860.wav",
+      "sha256": "dc2a123a3846f6d71cec9d0f1cdeaf9f6e2ccd6e83ab0cbdf6bc391d67e367b8"
+    },
+    {
+      "id": "ar-1917",
+      "language": "ar",
+      "text": "رُكّبت عدة شاشات تلفزيونية كبيرة في أماكن مختلفة في روما للسماح للجمهور بمشاهدة مراسم الجنازة.",
+      "audio": "cache/ar/1917.wav",
+      "sha256": "a27717a3353a87caf64759b1be9719f2327cf424ff1069f7da5879b89a2caa5d"
+    },
+    {
+      "id": "ar-2008",
+      "language": "ar",
+      "text": "تشمل الموضوعات الأخرى المدرجة على جدول أعمال بالي الحفاظ على الغابات المتبقية في العالم، وتبادل التكنولوجيات لمساعدة الدول النامية على النمو بطرق أقل تلويثاً",
+      "audio": "cache/ar/2008.wav",
+      "sha256": "9747b744e77fbba2aab8e31ef7b460bfebb7e1e7a31d171b84ba05aeb2908341"
+    },
+    {
+      "id": "ar-1667",
+      "language": "ar",
+      "text": "بصفة عامة، يمكن أن يظهر سلوكان عندما يبدأ المديرون في قيادة أقرانهم السابقين أحدهما هو محاولة البقاء \"مثل الآخرين\" (أو الأخريات).",
+      "audio": "cache/ar/1667.wav",
+      "sha256": "678552d871125cef2789c9e1d6e904de20cec1c7e4de53d89fe04e463f030f17"
+    },
+    {
+      "id": "ar-1889",
+      "language": "ar",
+      "text": "لقد جلب لنا القطار، والسيارة، والعديد من أجهزة النقل الأخرى.",
+      "audio": "cache/ar/1889.wav",
+      "sha256": "1b1267b1970a3294323555963715b781177f0303f47bbbd90b94a01ee328809f"
+    },
+    {
+      "id": "ar-1957",
+      "language": "ar",
+      "text": "وقال عن الشائعات بأنها \"ثرثرةٌ سياسيةٌ وسخافةٌ\".",
+      "audio": "cache/ar/1957.wav",
+      "sha256": "d4685308baaecc3ba5a74f49dc8919193edb2ba5119e0360a5dd9c66e363682a"
+    },
+    {
+      "id": "ar-1769",
+      "language": "ar",
+      "text": "تم بناؤه من قِبل المصريين في القرن الثالث من الحقبة الحالية، يعتبر الهرم الأعظم واحداً من الأهرام الضخمة المبنية على شرف الفرعون الميت.",
+      "audio": "cache/ar/1769.wav",
+      "sha256": "2cbb047ba30821c1d4857cf96f9aa83eac9b206025f055d1ce18c85527939790"
+    },
+    {
+      "id": "ar-1748",
+      "language": "ar",
+      "text": "وقد أخمدت فرق الإنقاذ النار في نهاية المطاف بحلول الساعة 11:35 مساء.",
+      "audio": "cache/ar/1748.wav",
+      "sha256": "71f6ee8c167e90b811b07e0d3b8e83b3ccba78d83cc71696545d2e9510243a08"
+    },
+    {
+      "id": "ar-1760",
+      "language": "ar",
+      "text": "كان الموزاصور هو المفترس المهيمن في عصره، لذلك لم يكن يهاب أي شيء، باستثناء الموزاصورات الأخرى.",
+      "audio": "cache/ar/1760.wav",
+      "sha256": "8faab50a4f80ee1b660ea9df4875e9c77526c60af18a1e2db0696c3da0ba4ccf"
+    },
+    {
+      "id": "ar-1804",
+      "language": "ar",
+      "text": "قام المعهد الهايتي للعدالة والديمقراطية بالإشارة إلى دراساتٍ مُستقلّة تقترح أنه قد جلبت كتيبة حفظ السلام النيبالية التابعة للأمم المتحدة المرض بدون علم منها إلى هايتي.",
+      "audio": "cache/ar/1804.wav",
+      "sha256": "2b891d60f31e0eae73bdd99fb87f901b78cc192d13d13af4766d9067f50e8b51"
+    },
+    {
+      "id": "ar-1680",
+      "language": "ar",
+      "text": "بصفته رياضيّاً شاملاً، يمكن للنّمر التّسلق (وإن لم يكن ذلك بشكلٍ جيد) والسّباحة والقفز لمسافاتٍ طويلةٍ والسّحب بقوّة خمسة أضعاف قوّة الإنسان.",
+      "audio": "cache/ar/1680.wav",
+      "sha256": "4337ca4103832c3312ffb2bc4be12cfbde3860290396becb90e96950050c50fe"
+    },
+    {
+      "id": "ar-1934",
+      "language": "ar",
+      "text": "يمكنك أن تسمع صوت السيّاح والبائعين هنا دائماً عادةً. فقصة الصوت والضوء تشبه قصة كتابٍ.",
+      "audio": "cache/ar/1934.wav",
+      "sha256": "a4c8eb3ac4862a3489e2cdb03495c7f7269d2cdf7ea97dbef6061678a125a6e7"
+    }
+  ]
+}
