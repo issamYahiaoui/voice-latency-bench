@@ -21,6 +21,16 @@ describe("ResultsDocumentSchema", () => {
     expect(parseResults(doc).schema_version).toBe("1");
   });
 
+  it("defaults stt_mode to batch and accepts streaming", () => {
+    const doc = sample() as { meta: Record<string, unknown> };
+    delete doc.meta.stt_mode;
+    expect(parseResults(doc).meta.stt_mode).toBe("batch");
+    doc.meta.stt_mode = "streaming";
+    expect(parseResults(doc).meta.stt_mode).toBe("streaming");
+    doc.meta.stt_mode = "chunked";
+    expect(() => parseResults(doc)).toThrowError(/stt_mode/);
+  });
+
   it("accepts overhead and wer rows", () => {
     const doc = {
       ...sample(),

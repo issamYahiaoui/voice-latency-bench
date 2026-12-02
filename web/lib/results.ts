@@ -59,6 +59,8 @@ export const RunMetaSchema = z.strictObject({
   machine: z.string(),
   python: z.string(),
   clock: z.string(),
+  // Absent in documents written before streaming STT; Pydantic defaults it the same way.
+  stt_mode: z.enum(["batch", "streaming"]).default("batch"),
   runs: z.int(),
   warmup: z.int(),
   providers: z.record(z.string(), z.string()),
