@@ -15,7 +15,8 @@ per sentence). `corpus/manifest.json` records the source, licence,
 attribution and the selection rule; `vbench corpus fetch` reads `{split}.tsv` and streams
 `audio/{split}.tar.gz` from the dataset's files on the Hugging Face Hub into
 `corpus/cache/` (not committed). The dataset viewer API was the first choice, but it answers
-422 for FLEURS. The lock
+422 for FLEURS. FLEURS clips are 32-bit float WAV; the fetcher converts them to mono 16-bit
+PCM with the standard library (clip, scale, round), so the hashes are stable. The lock
 file `corpus/utterances.json` is committed: id, language, transcript, audio path and the
 audio's SHA-256 per utterance. A later fetch is compared with it and fails on drift
 (`--update` accepts the new selection); loading checks each clip's hash; `vbench corpus
