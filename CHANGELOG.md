@@ -1,3 +1,11 @@
+# [0.2.0](https://github.com/issamYahiaoui/voice-latency-bench/compare/v0.1.0...v0.2.0) (2026-12-03)
+
+
+### Features
+
+* **playground:** run one raw turn against fakes from JSON delays ([2afcf46](https://github.com/issamYahiaoui/voice-latency-bench/commit/2afcf4655d99980b2b6d6a7e80ddc6d840d29f11))
+* **web:** playground page that runs vbench in the browser with Pyodide ([5ebf797](https://github.com/issamYahiaoui/voice-latency-bench/commit/5ebf7970955f5b6b4e073d7505759abf3a6a5d03))
+
 # [0.1.0](https://github.com/issamYahiaoui/voice-latency-bench/compare/v0.0.0...v0.1.0) (2026-12-02)
 
 
