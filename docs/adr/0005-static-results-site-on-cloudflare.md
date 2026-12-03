@@ -4,8 +4,8 @@ Status: accepted
 
 ## Context
 
-This is a benchmark; its live surface is the latest results, the demo and the walkthrough
-(STANDARDS 4.12). It needs no server and must not spend provider tokens.
+This is a benchmark; its live surface is the latest results, the demo and the walkthrough.
+It needs no server and must not spend provider tokens.
 
 ## Decision
 

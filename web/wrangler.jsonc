@@ -1,5 +1,5 @@
 // Cloudflare Workers static assets: serves the Next.js static export in ./out.
-// No Worker script; deployed by CI only (STANDARDS.md 4.12).
+// No Worker script; deployed by CI only.
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "voice-latency-bench",
