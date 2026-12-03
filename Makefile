@@ -1,4 +1,4 @@
-.PHONY: dev install lint typecheck test bench stats stats-check demo walkthrough web obs
+.PHONY: dev install lint typecheck test test-e2e bench stats stats-check demo walkthrough playground web obs
 
 UV ?= uv
 
@@ -6,7 +6,7 @@ install:
 	$(UV) sync --all-extras
 	cd web && pnpm install --frozen-lockfile
 
-dev: install
+dev: install playground
 	$(UV) run vbench run --config examples/fake.yaml
 	cd web && pnpm dev
 
@@ -42,8 +42,16 @@ demo:
 walkthrough:
 	node demo/walkthrough.mjs
 
-web:
+## Bundles Pyodide and the vbench wheel into web/public for the browser playground.
+playground:
+	python3 scripts/build_playground.py
+
+web: playground
 	cd web && pnpm build
+
+## Playwright tests of the playground against the static export (run `make web` first).
+test-e2e:
+	cd web && pnpm test:e2e
 
 obs:
 	docker compose --profile obs up
