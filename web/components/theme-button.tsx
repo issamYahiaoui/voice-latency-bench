@@ -14,14 +14,17 @@ function currentTheme(): Theme {
   return document.documentElement.dataset.theme === "light" ? "light" : "dark";
 }
 
-/** Switches between the dark default and light, and remembers the choice in this browser. */
+/**
+ * The theme switch: an icon and no text, a sun in the dark theme and a moon in the light one.
+ * It is a toggle for "Light theme", pressed while the light theme is on, and the choice is
+ * remembered in this browser.
+ */
 export function ThemeButton() {
   const theme = useSyncExternalStore<Theme>(subscribe, currentTheme, () => "dark");
 
   const toggle = () => {
     const next = nextTheme(theme);
-    if (next === "light") document.documentElement.dataset.theme = "light";
-    else delete document.documentElement.dataset.theme;
+    document.documentElement.dataset.theme = next;
     try {
       localStorage.setItem(THEME_STORAGE_KEY, next);
     } catch {
@@ -34,9 +37,9 @@ export function ThemeButton() {
       type="button"
       className="theme"
       onClick={toggle}
-      aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
-    >
-      {theme === "light" ? "Dark" : "Light"}
-    </button>
+      aria-label="Light theme"
+      aria-pressed={theme === "light"}
+      title="Light theme"
+    />
   );
 }

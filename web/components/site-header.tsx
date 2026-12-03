@@ -13,11 +13,11 @@ export function SiteHeader() {
           voice-latency-bench
         </Link>
         <nav aria-label="Site">
-          <a href={REPO_URL} data-keep="">
-            GitHub
-          </a>
           <a href={ALL_PROJECTS_URL} data-keep="">
             All projects
+          </a>
+          <a href={REPO_URL} data-keep="">
+            GitHub
           </a>
         </nav>
         <ThemeButton />
