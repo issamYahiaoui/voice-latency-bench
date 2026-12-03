@@ -1,3 +1,12 @@
+# [0.4.0](https://github.com/issamYahiaoui/voice-latency-bench/compare/v0.3.0...v0.4.0) (2026-12-03)
+
+
+### Features
+
+* **web:** icon theme switch and header order: brand, All projects, GitHub, theme ([110e117](https://github.com/issamYahiaoui/voice-latency-bench/commit/110e117c59a9fefc446f7102550fd728f4505057))
+* **web:** results, playground and 404 on the shared blocks with measured spacing ([cca0f0d](https://github.com/issamYahiaoui/voice-latency-bench/commit/cca0f0da4b632b956d768c82eb37f7870ec50e75))
+* **web:** shared blocks for code, JSON trees and sortable data tables ([57e4e01](https://github.com/issamYahiaoui/voice-latency-bench/commit/57e4e01023f99d95844d3288fe848cadd907b5c6))
+
 # [0.3.0](https://github.com/issamYahiaoui/voice-latency-bench/compare/v0.2.0...v0.3.0) (2026-12-03)
 
 
