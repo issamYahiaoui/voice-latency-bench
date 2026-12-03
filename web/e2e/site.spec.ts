@@ -23,16 +23,47 @@ test("dark is the default even when the system prefers light", async ({ browser 
   await context.close();
 });
 
-test("the theme button switches to light and the choice is remembered", async ({ page }) => {
+test("the theme switch is an icon, switches to light and is remembered", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Switch to light theme" }).press("Enter");
+  const toggle = page.getByRole("banner").getByRole("button", { name: "Light theme" });
+  await expect(toggle).toHaveText("");
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await toggle.press("Enter");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
   await page.goto("/playground");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await page.getByRole("banner").getByRole("button", { name: "Light theme" }).click();
   await expect(page.locator("html")).not.toHaveAttribute("data-theme", "light");
   await page.reload();
   await expect(page.locator("html")).not.toHaveAttribute("data-theme", "light");
+});
+
+test("the header reads brand, All projects, GitHub, then the theme switch", async ({ page }) => {
+  await page.goto("/");
+  const order = await page
+    .getByRole("banner")
+    .locator("a, button")
+    .evaluateAll((nodes) =>
+      nodes.map((n) => n.textContent?.trim() || n.getAttribute("aria-label")),
+    );
+  expect(order).toEqual(["voice-latency-bench", "All projects", "GitHub", "Light theme"]);
+});
+
+test("results use the shared blocks: data tables, a JSON tree and code", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("figure.block table.data").first()).toBeVisible();
+  await expect(page.locator("pre:not(.block pre)")).toHaveCount(0);
+  const tree = page.locator("figure.block .tree");
+  await expect(tree).toContainText("commit");
+  await expect(page.locator("figure.block code[data-lang=sh]")).toContainText("make bench");
+  // Sorting by a header reorders the rows and marks the column.
+  const latency = page.getByRole("region", { name: "Latency per stage" });
+  const harness = latency.getByRole("columnheader", { name: "Harness" });
+  await harness.getByRole("button").click();
+  await expect(harness).toHaveAttribute("aria-sort", "ascending");
+  const first = await latency.locator("tbody tr td:first-child").first().textContent();
+  expect(first).toBe("livekit");
 });
 
 test("fonts are served by the site itself", async ({ page }) => {
