@@ -16,4 +16,4 @@ a notice when the Cloudflare secrets are absent.
 
 ## Consequences
 
-The page shows the last released run only. Comparing runs over time is a backlog item.
+The page shows the last released run only. Comparing runs over time is not supported yet.

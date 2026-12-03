@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Fail loudly unless the deployed site serves the results page, its data and the demo media.
+# Fail loudly unless the deployed site serves the results page, the playground and its
+# Python runtime, and the demo media.
 set -euo pipefail
 url="${1:?usage: smoke.sh <url>}"
 url="${url%/}"
@@ -18,5 +19,8 @@ check() {
 }
 check / "Time to first audio"
 check / "raw"
+check /playground "playground"
+check /py/manifest.json "voice_latency_bench"
+curl -fsS --max-time 30 -o /dev/null "$url/pyodide/pyodide.asm.wasm" && echo "ok   $url/pyodide/pyodide.asm.wasm"
 curl -fsS --max-time 20 -o /dev/null "$url/walkthrough.mp4" && echo "ok   $url/walkthrough.mp4"
 curl -fsS --max-time 20 -o /dev/null "$url/demo.gif" && echo "ok   $url/demo.gif"

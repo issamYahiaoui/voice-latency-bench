@@ -7,3 +7,5 @@ results
 corpus/cache
 assets
 docs
+web/public/pyodide
+web/public/py

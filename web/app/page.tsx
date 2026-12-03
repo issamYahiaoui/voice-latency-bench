@@ -1,3 +1,4 @@
+import Link from "next/link";
 import path from "node:path";
 
 import { ResultsView } from "@/components/results-view";
@@ -46,6 +47,12 @@ export default function Page() {
         <p className="max-w-prose text-sm text-muted-foreground">
           Time to first audio for the same STT, LLM and TTS providers run through each voice agent
           harness, in English and Arabic. Overhead is measured against raw provider calls.
+        </p>
+        <p className="text-sm">
+          <Link href="/playground" className="text-amber underline underline-offset-4">
+            Try the playground
+          </Link>
+          <span className="text-muted-foreground">: set provider delays and watch one turn.</span>
         </p>
         <MetaLine meta={doc.meta} />
         {isSample ? (

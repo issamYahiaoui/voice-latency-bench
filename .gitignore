@@ -15,3 +15,7 @@ out/
 .pytest.xml
 .coverage.json
 demo/node_modules/
+web/public/pyodide/
+web/public/py/
+web/test-results/
+web/playwright-report/

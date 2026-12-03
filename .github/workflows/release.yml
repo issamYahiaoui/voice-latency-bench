@@ -114,12 +114,15 @@ jobs:
         if: env.HAS_CLOUDFLARE == 'true'
         with:
           node-version: 22
+      - uses: astral-sh/setup-uv@v7
+        if: env.HAS_CLOUDFLARE == 'true'
       - name: Build the static site
         if: env.HAS_CLOUDFLARE == 'true'
         working-directory: web
         run: |
           npm install -g pnpm@10
           pnpm install --frozen-lockfile
+          python3 ../scripts/build_playground.py
           cp ../media/assets/demo.gif public/demo.gif
           cp ../media/docs/walkthrough.mp4 public/walkthrough.mp4
           VBENCH_RESULTS=../media/results/latest.json pnpm build
@@ -137,6 +140,14 @@ jobs:
         env:
           URL: ${{ steps.deploy.outputs.deployment-url }}
         run: bash scripts/smoke.sh "$URL"
+      - name: Smoke-test the live playground in a browser
+        if: env.HAS_CLOUDFLARE == 'true'
+        working-directory: web
+        env:
+          PLAYGROUND_URL: ${{ steps.deploy.outputs.deployment-url }}
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm test:e2e
       - name: Report a failed smoke test on the release
         if: failure() && env.HAS_CLOUDFLARE == 'true'
         env:
