@@ -54,7 +54,7 @@ function SortButton({
     <Button
       variant="ghost"
       size="xs"
-      className={active ? "text-amber" : "text-muted-foreground"}
+      className={active ? "text-foreground" : "text-muted-foreground"}
       onClick={() => onSort(sortKey)}
     >
       {label}

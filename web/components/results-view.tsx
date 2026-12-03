@@ -47,7 +47,7 @@ export function ResultsView({
           aria-labelledby="language-filter-label"
         >
           {["all", ...languages].map((l) => (
-            <ToggleGroupItem key={l} value={l} className="px-4 data-[state=on]:text-amber">
+            <ToggleGroupItem key={l} value={l} className="px-4">
               {l}
             </ToggleGroupItem>
           ))}

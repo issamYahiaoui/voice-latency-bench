@@ -39,17 +39,20 @@ export default function Page() {
   const hasGif = publicFileExists("demo.gif");
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-6 px-4 py-8 sm:px-6 sm:py-12">
+    <main
+      id="main"
+      className="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-6 px-4 py-8 sm:px-6 sm:py-12"
+    >
       <header className="flex flex-col gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          <span className="text-amber">voice-latency-bench</span> results
+        <h1 className="text-4xl tracking-tight sm:text-5xl">
+          Voice agent latency, <span className="fade">per harness</span>
         </h1>
         <p className="max-w-prose text-sm text-muted-foreground">
           Time to first audio for the same STT, LLM and TTS providers run through each voice agent
           harness, in English and Arabic. Overhead is measured against raw provider calls.
         </p>
         <p className="text-sm">
-          <Link href="/playground" className="text-amber underline underline-offset-4">
+          <Link href="/playground" className="font-medium underline underline-offset-4">
             Try the playground
           </Link>
           <span className="text-muted-foreground">: set provider delays and watch one turn.</span>
@@ -72,7 +75,7 @@ export default function Page() {
                 src="/walkthrough.mp4"
                 controls
                 preload="metadata"
-                className="w-full rounded-md"
+                className="w-full rounded-[var(--radius-tile)] border border-border"
               />
             ) : null}
             {hasGif ? (
@@ -81,7 +84,7 @@ export default function Page() {
               <img
                 src="/demo.gif"
                 alt="Short recording of vbench running"
-                className="w-full rounded-md"
+                className="w-full rounded-[var(--radius-tile)] border border-border"
               />
             ) : null}
           </div>
