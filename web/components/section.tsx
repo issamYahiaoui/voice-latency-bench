@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-
+/**
+ * A page section: heading, an optional one-line intro 12px below it, and the content 24px below
+ * that. Sections sit 88px apart.
+ */
 export function Section({
   id,
   title,
@@ -14,16 +16,12 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <Card aria-labelledby={`${id}-title`} className="min-w-0 gap-4 py-4 sm:py-6" role="region">
-      <CardHeader className="px-4 sm:px-6">
-        <CardTitle>
-          <h2 id={`${id}-title`} className="text-base font-semibold">
-            {title}
-          </h2>
-        </CardTitle>
-        {description ? <CardDescription>{description}</CardDescription> : null}
-      </CardHeader>
-      <CardContent className="min-w-0 px-4 sm:px-6">{children}</CardContent>
-    </Card>
+    <section id={id} aria-labelledby={`${id}-title`} className="section">
+      <div className="section-head">
+        <h2 id={`${id}-title`}>{title}</h2>
+        {description ? <p className="muted">{description}</p> : null}
+      </div>
+      <div className="section-body">{children}</div>
+    </section>
   );
 }

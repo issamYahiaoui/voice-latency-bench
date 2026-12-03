@@ -3,10 +3,10 @@
 import { useState } from "react";
 
 import { BreakdownBars } from "@/components/breakdown-bars";
+import { Choice } from "@/components/choice";
 import { GroupsTable } from "@/components/groups-table";
 import { OverheadBars } from "@/components/overhead-bars";
 import { Section } from "@/components/section";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { WerTable } from "@/components/wer-table";
 import {
   breakdownScale,
@@ -33,25 +33,14 @@ export function ResultsView({
   const overheadMax = overheadScale(overhead);
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <span id="language-filter-label" className="text-sm text-muted-foreground">
-          Language
-        </span>
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          size="sm"
+    <>
+      <div className="filter-bar">
+        <Choice
+          label="Language"
           value={language}
-          onValueChange={(value) => value && setLanguage(value)}
-          aria-labelledby="language-filter-label"
-        >
-          {["all", ...languages].map((l) => (
-            <ToggleGroupItem key={l} value={l} className="px-4">
-              {l}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
+          options={["all", ...languages].map((l) => ({ value: l, label: l }))}
+          onChange={setLanguage}
+        />
       </div>
 
       <Section
@@ -83,6 +72,6 @@ export function ResultsView({
           <WerTable rows={filterByLanguage(wer, language)} />
         </Section>
       ) : null}
-    </div>
+    </>
   );
 }

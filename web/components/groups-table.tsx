@@ -1,17 +1,8 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Block } from "@/components/blocks/block";
 import {
   STAGES,
   formatMs,
@@ -38,33 +29,26 @@ const INITIAL_SORT: SortState = {
 };
 
 function SortButton({
-  sort,
   sortKey,
   label,
+  srSuffix,
   onSort,
 }: {
-  sort: SortState;
   sortKey: SortKey;
   label: string;
+  srSuffix?: string;
   onSort: (key: SortKey) => void;
 }) {
-  const active = sameSortKey(sort.key, sortKey);
-  const Icon = !active ? ArrowUpDown : sort.direction === "asc" ? ArrowUp : ArrowDown;
   return (
-    <Button
-      variant="ghost"
-      size="xs"
-      className={active ? "text-foreground" : "text-muted-foreground"}
-      onClick={() => onSort(sortKey)}
-    >
+    <button type="button" className="sort" onClick={() => onSort(sortKey)}>
       {label}
-      <Icon aria-hidden="true" />
-    </Button>
+      {srSuffix ? <span className="sr"> {srSuffix}</span> : null}
+    </button>
   );
 }
 
-function ariaSort(sort: SortState, key: SortKey): "ascending" | "descending" | "none" {
-  if (!sameSortKey(sort.key, key)) return "none";
+function ariaSort(sort: SortState, key: SortKey): "ascending" | "descending" | undefined {
+  if (!sameSortKey(sort.key, key)) return undefined;
   return sort.direction === "asc" ? "ascending" : "descending";
 }
 
@@ -76,66 +60,70 @@ export function GroupsTable({ groups }: { groups: GroupResult[] }) {
   const languageKey: SortKey = { kind: "text", field: "language" };
 
   return (
-    <Table className="tabular-nums">
-      <caption className="sr-only">
-        Latency per harness and language in milliseconds, p50 and p95. Column buttons sort the
-        table.
-      </caption>
-      <TableHeader>
-        <TableRow className="hover:bg-transparent">
-          <TableHead rowSpan={2} aria-sort={ariaSort(sort, harnessKey)}>
-            <SortButton sort={sort} sortKey={harnessKey} label="Harness" onSort={onSort} />
-          </TableHead>
-          <TableHead rowSpan={2} aria-sort={ariaSort(sort, languageKey)}>
-            <SortButton sort={sort} sortKey={languageKey} label="Lang" onSort={onSort} />
-          </TableHead>
-          {STAT_COLUMNS.map((c) => (
-            <TableHead key={c.stage} colSpan={2} scope="colgroup" className="text-center">
-              {c.label}
-            </TableHead>
-          ))}
-        </TableRow>
-        <TableRow className="hover:bg-transparent">
-          {STAT_COLUMNS.flatMap((c) =>
-            PERCENTILES.map((p) => {
-              const key: SortKey = { kind: "stat", stage: c.stage, percentile: p };
-              return (
-                <TableHead
-                  key={`${c.stage}-${p}`}
-                  aria-sort={ariaSort(sort, key)}
-                  className="text-right"
-                >
-                  <SortButton sort={sort} sortKey={key} label={p} onSort={onSort} />
-                  <span className="sr-only"> {c.label}</span>
-                </TableHead>
-              );
-            }),
-          )}
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {rows.length === 0 ? (
-          <TableRow>
-            <TableCell colSpan={2 + STAT_COLUMNS.length * 2} className="text-muted-foreground">
-              No groups for this language.
-            </TableCell>
-          </TableRow>
-        ) : (
-          rows.map((g) => (
-            <TableRow key={`${g.harness}-${g.language}`}>
-              <TableCell className="font-medium">{g.harness}</TableCell>
-              <TableCell>{g.language}</TableCell>
+    <Block title="p50 and p95 per stage, ms">
+      <div className="scroll">
+        <table className="data">
+          <caption className="sr">
+            Latency per harness and language in milliseconds, p50 and p95. Column buttons sort the
+            table.
+          </caption>
+          <thead>
+            <tr>
+              <th rowSpan={2} scope="col" aria-sort={ariaSort(sort, harnessKey)}>
+                <SortButton sortKey={harnessKey} label="Harness" onSort={onSort} />
+              </th>
+              <th rowSpan={2} scope="col" aria-sort={ariaSort(sort, languageKey)}>
+                <SortButton sortKey={languageKey} label="Lang" onSort={onSort} />
+              </th>
+              {STAT_COLUMNS.map((c) => (
+                <th key={c.stage} colSpan={2} scope="colgroup" className="num group">
+                  {c.label}
+                </th>
+              ))}
+            </tr>
+            <tr className="sub">
               {STAT_COLUMNS.flatMap((c) =>
-                PERCENTILES.map((p) => (
-                  <TableCell key={`${c.stage}-${p}`} className="text-right font-mono text-xs">
-                    {formatMs(statValue(g, c.stage, p))}
-                  </TableCell>
-                )),
+                PERCENTILES.map((p) => {
+                  const key: SortKey = { kind: "stat", stage: c.stage, percentile: p };
+                  return (
+                    <th
+                      key={`${c.stage}-${p}`}
+                      scope="col"
+                      aria-sort={ariaSort(sort, key)}
+                      className="num"
+                    >
+                      <SortButton sortKey={key} label={p} srSuffix={c.label} onSort={onSort} />
+                    </th>
+                  );
+                }),
               )}
-            </TableRow>
-          ))
-        )}
-      </TableBody>
-    </Table>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length === 0 ? (
+              <tr>
+                <td colSpan={2 + STAT_COLUMNS.length * 2} className="muted">
+                  No groups for this language.
+                </td>
+              </tr>
+            ) : (
+              rows.map((g) => (
+                <tr key={`${g.harness}-${g.language}`}>
+                  <td>{g.harness}</td>
+                  <td>{g.language}</td>
+                  {STAT_COLUMNS.flatMap((c) =>
+                    PERCENTILES.map((p) => (
+                      <td key={`${c.stage}-${p}`} className="num">
+                        {formatMs(statValue(g, c.stage, p))}
+                      </td>
+                    )),
+                  )}
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </Block>
   );
 }

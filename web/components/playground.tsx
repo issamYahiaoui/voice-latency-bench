@@ -1,11 +1,12 @@
 "use client";
 
-import { Pause, Play } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { Block } from "@/components/blocks/block";
+import { DataTable } from "@/components/blocks/data-table";
+import { JsonBlock } from "@/components/blocks/json-tree";
+import { Choice } from "@/components/choice";
 import { Section } from "@/components/section";
-import { Button } from "@/components/ui/button";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { formatMs, formatSignedMs, percentOf } from "@/lib/latency";
 import {
   BENCHMARK_DELAYS,
@@ -215,7 +216,7 @@ export function Playground({ recorded }: { recorded: RecordedRun | null }) {
   const activePreset = PRESETS.find((p) => delays && sameDelays(p.delays, delays))?.id ?? "";
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <>
       <RuntimeStatus runtime={runtime} />
 
       <Section
@@ -223,70 +224,40 @@ export function Playground({ recorded }: { recorded: RecordedRun | null }) {
         title="Provider delays"
         description="Fake providers wait exactly this long. Pick a preset or set your own, in milliseconds."
       >
-        <div className="flex flex-col gap-5">
-          <div className="flex flex-wrap items-center gap-3">
-            <span id="preset-label" className="text-sm text-muted-foreground">
-              Preset
-            </span>
-            <ToggleGroup
-              type="single"
-              variant="outline"
-              size="sm"
+        <div className="stack gap-6">
+          <div className="choices">
+            <Choice
+              label="Preset"
               value={activePreset}
-              onValueChange={(id) => {
+              options={PRESETS.map((p) => ({ value: p.id, label: p.label }))}
+              onChange={(id) => {
                 const preset = PRESETS.find((p) => p.id === id);
                 if (preset) {
                   playback.reset();
                   setInputs(inputsOf(preset.delays));
                 }
               }}
-              aria-labelledby="preset-label"
-              className="flex-wrap"
-            >
-              {PRESETS.map((p) => (
-                <ToggleGroupItem key={p.id} value={p.id} className="px-3">
-                  {p.label}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-          </div>
-          {languages.length > 1 ? (
-            <div className="flex flex-wrap items-center gap-3">
-              <span id="language-label" className="text-sm text-muted-foreground">
-                Language
-              </span>
-              <ToggleGroup
-                type="single"
-                variant="outline"
-                size="sm"
+            />
+            {languages.length > 1 ? (
+              <Choice
+                label="Language"
                 value={language}
-                onValueChange={(l) => {
-                  if (l) {
-                    playback.reset();
-                    setLanguage(l);
-                  }
+                options={languages.map((l) => ({ value: l, label: l }))}
+                onChange={(l) => {
+                  playback.reset();
+                  setLanguage(l);
                 }}
-                aria-labelledby="language-label"
-              >
-                {languages.map((l) => (
-                  <ToggleGroupItem key={l} value={l} className="px-4">
-                    {l}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-            </div>
-          ) : null}
-          <div className="grid gap-4 sm:grid-cols-2">
+              />
+            ) : null}
+          </div>
+          <div className="delays">
             {DELAY_FIELDS.map(({ key, label, hint }) => (
-              <div key={key} className="flex flex-col gap-1.5">
-                <label
-                  htmlFor={`${key}-number`}
-                  className="flex items-baseline justify-between gap-2 text-sm"
-                >
-                  <span className="font-medium">{label}</span>
-                  <span className="text-xs text-muted-foreground">{hint}</span>
+              <div key={key} className="field">
+                <label htmlFor={`${key}-number`} className="delay-label">
+                  <span>{label}</span>
+                  <span className="meta">{hint}</span>
                 </label>
-                <div className="flex items-center gap-3">
+                <div className="delay-controls">
                   <input
                     type="range"
                     min={0}
@@ -297,10 +268,10 @@ export function Playground({ recorded }: { recorded: RecordedRun | null }) {
                     }
                     onChange={(e) => setDelay(key, e.target.value)}
                     aria-label={`${label} slider, milliseconds`}
-                    className="h-6 min-w-0 flex-1"
                   />
                   <input
                     id={`${key}-number`}
+                    className="input"
                     type="number"
                     inputMode="decimal"
                     min={0}
@@ -308,18 +279,14 @@ export function Playground({ recorded }: { recorded: RecordedRun | null }) {
                     step={1}
                     value={inputs[key]}
                     onChange={(e) => setDelay(key, e.target.value)}
-                    className="h-11 w-24 rounded-[var(--radius-input)] border border-input bg-background px-3 font-mono text-sm tabular-nums focus-visible:border-foreground focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-foreground"
                   />
-                  <span className="text-xs text-muted-foreground">ms</span>
+                  <span className="meta">ms</span>
                 </div>
               </div>
             ))}
           </div>
           {errors.length ? (
-            <div
-              role="alert"
-              className="flex flex-col gap-1 rounded-[var(--radius-tile)] border border-dashed border-foreground px-4 py-3 text-sm"
-            >
+            <div role="alert" className="out error stack gap-2">
               <span className="state fail">Invalid input</span>
               {errors.map((e) => (
                 <p key={e}>{e}</p>
@@ -335,65 +302,71 @@ export function Playground({ recorded }: { recorded: RecordedRun | null }) {
         description={<TimelineSource source={source} recorded={recorded} />}
       >
         {rows.length === 0 ? (
-          <p className="text-sm text-muted-foreground" role="status">
+          <p className="muted" role="status">
             {runtime.state === "failed"
               ? "The Python runtime did not load, so only the recorded benchmark delays can be shown."
               : "Computing this turn in Python…"}
           </p>
         ) : (
-          <div className="flex flex-col gap-5">
-            <div className="flex flex-wrap items-center gap-3">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => (playback.playing ? playback.pause() : playback.play())}
-              >
-                {playback.playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
-                {playback.playing ? "Pause" : "Play the turn"}
-              </Button>
-              <span
-                className="font-mono text-xs text-muted-foreground tabular-nums"
-                aria-live="off"
-              >
-                {playback.elapsed === null
-                  ? `quarter speed, ${formatMs(scale)} ms of turn`
-                  : `${formatMs(playback.elapsed)} ms`}
-              </span>
+          <div className="stack gap-6">
+            <Block
+              title="p50, ms"
+              actions={
+                <span className="block-acts">
+                  <span className="clock" aria-live="off">
+                    {playback.elapsed === null
+                      ? `quarter speed, ${formatMs(scale)} ms`
+                      : `${formatMs(playback.elapsed)} ms`}
+                  </span>
+                  <button
+                    type="button"
+                    className={`icon ${playback.playing ? "pause" : "play"}`}
+                    aria-label={playback.playing ? "Pause" : "Play the turn"}
+                    title={playback.playing ? "Pause" : "Play the turn"}
+                    onClick={() => (playback.playing ? playback.pause() : playback.play())}
+                  />
+                </span>
+              }
+            >
+              <div className="chart">
+                <Legend />
+                <ul className="flex flex-col gap-6" data-testid="timeline-rows">
+                  {rows.map((row) => (
+                    <TimelineRow
+                      key={row.harness}
+                      row={row}
+                      scale={scale}
+                      elapsed={playback.elapsed}
+                      rawFirstAudio={rawFirstAudio}
+                    />
+                  ))}
+                </ul>
+              </div>
+            </Block>
+            <div className="pair">
+              <StageTable rows={rows} />
+              {source === "live" && current ? (
+                <JsonBlock title="simulate() → raw timeline, ms" value={current} />
+              ) : null}
             </div>
-            <Legend />
-            <ul className="flex flex-col gap-5" data-testid="timeline-rows">
-              {rows.map((row) => (
-                <TimelineRow
-                  key={row.harness}
-                  row={row}
-                  scale={scale}
-                  elapsed={playback.elapsed}
-                  rawFirstAudio={rawFirstAudio}
-                />
-              ))}
-            </ul>
-            <StageTable rows={rows} />
           </div>
         )}
       </Section>
-    </div>
+    </>
   );
 }
 
 function RuntimeStatus({ runtime }: { runtime: Runtime }) {
   if (runtime.state === "failed") {
     return (
-      <p
-        role="alert"
-        className="flex flex-col gap-1 rounded-[var(--radius-tile)] border border-dashed border-foreground px-4 py-3 text-sm"
-      >
+      <p role="alert" className="out error stack gap-2 runtime">
         <span className="state fail">Python did not load</span>
         <span>The Python runtime failed to load: {runtime.error}</span>
       </p>
     );
   }
   return (
-    <p role="status" className="text-xs text-muted-foreground" data-testid="runtime-status">
+    <p role="status" className="meta runtime" data-testid="runtime-status">
       {runtime.state === "loading"
         ? "Loading Python (Pyodide) and the vbench package in your browser…"
         : `Python ready: vbench ${runtime.runtime.vbenchVersion} on Pyodide ${runtime.runtime.pyodideVersion}, running in this tab.`}
@@ -446,7 +419,7 @@ function Legend() {
       aria-label="Legend"
     >
       {items.map(([kind, label]) => (
-        <li key={kind} className="flex items-center gap-1.5">
+        <li key={kind} className="flex items-center gap-2">
           <span
             aria-hidden="true"
             className={`inline-block h-3 w-6 rounded-full border border-line-strong ${SEGMENT_FILL[kind]}`}
@@ -481,7 +454,7 @@ function TimelineRow({
     parts.map((p) => `${p.label} ${formatMs(p.to - p.from)} ms`).join(", ") +
     `; first audio at ${formatMs(row.timeline.first_audio)} ms.`;
   return (
-    <li className="flex flex-col gap-1.5" data-harness={row.harness}>
+    <li className="flex flex-col gap-2" data-harness={row.harness}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
         <span className="font-medium">{row.harness}</span>
         <span className="font-mono text-xs tabular-nums">
@@ -516,10 +489,10 @@ function TimelineRow({
       </div>
       <dl
         aria-hidden="true"
-        className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted-foreground"
+        className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"
       >
         {parts.map((p) => (
-          <div key={p.kind} className="flex gap-1.5">
+          <div key={p.kind} className="flex gap-2">
             <dt>{p.label}</dt>
             <dd className="font-mono tabular-nums">{formatMs(p.to - p.from)}</dd>
           </div>
@@ -540,36 +513,19 @@ function TimelineRow({
 
 function StageTable({ rows }: { rows: Row[] }) {
   return (
-    <details className="text-sm">
-      <summary className="cursor-pointer text-muted-foreground">
-        Stage times in milliseconds
-      </summary>
-      <div className="mt-2 overflow-x-auto">
-        <table className="w-full text-xs tabular-nums">
-          <thead>
-            <tr className="text-left text-muted-foreground">
-              <th className="py-1 pr-3 font-normal">Stage</th>
-              {rows.map((r) => (
-                <th key={r.harness} className="py-1 pr-3 text-right font-normal">
-                  {r.harness}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {TIMELINE_STAGES.map((s) => (
-              <tr key={s} className="border-t border-border">
-                <td className="py-1 pr-3">{STAGE_LABEL[s]}</td>
-                {rows.map((r) => (
-                  <td key={r.harness} className="py-1 pr-3 text-right font-mono">
-                    {formatMs(r.timeline[s])}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </details>
+    <Block title="stage times, ms">
+      <DataTable
+        caption="Time of each stage from end of speech, in milliseconds, per harness."
+        columns={[
+          { label: "Stage" },
+          ...rows.map((r) => ({ label: r.harness, num: true, srSuffix: "milliseconds" })),
+        ]}
+        rows={TIMELINE_STAGES.map((stage, order) => [
+          { value: order, display: STAGE_LABEL[stage] },
+          ...rows.map((r) => ({ value: r.timeline[stage], display: formatMs(r.timeline[stage]) })),
+        ])}
+        rowKey={(row) => String(row[0].value)}
+      />
+    </Block>
   );
 }
