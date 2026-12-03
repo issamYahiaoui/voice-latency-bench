@@ -4,8 +4,8 @@ Status: accepted
 
 ## Context
 
-STANDARDS 4.7 pins the OpenTelemetry GenAI semantic conventions at release v0.1.0 of
-`open-telemetry/semantic-conventions-genai` and forbids hand-writing spans an SDK produces.
+This project pins the OpenTelemetry GenAI semantic conventions at release v0.1.0 of
+`open-telemetry/semantic-conventions-genai` and avoids hand-writing spans an SDK produces.
 
 ## Decision
 

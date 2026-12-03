@@ -49,7 +49,7 @@ Two clock adapters behind the `Clock` port (strategy pattern):
   time, so results are bit-for-bit identical and every stage equals the configured delays.
   Used by `examples/fake.yaml` and the determinism test.
 - `MonotonicClock`: real time. Used by `make bench` with fakes that have fixed, known delays,
-  so anything above the delays is the harness's own overhead (STANDARDS 4.13).
+  so anything above the delays is the harness's own overhead.
 
 Metadata that varies between machines is pinned under the virtual clock.
 

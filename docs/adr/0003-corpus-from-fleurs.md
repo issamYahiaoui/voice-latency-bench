@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-The spec asks for about 20 short utterances each in English and Arabic from a permissively
+The benchmark needs about 20 short utterances each in English and Arabic from a permissively
 licensed public dataset.
 
 ## Decision

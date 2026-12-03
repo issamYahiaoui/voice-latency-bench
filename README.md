@@ -112,9 +112,9 @@ Layout: `domain/` (timings, percentiles, WER, no I/O), `application/` (ports, us
 - To evaluate turn detection: VAD and endpointing are bypassed, and LiveKit's and Pipecat's endpointing settings are set to their minimum.
 - For audio quality: nothing scores the audio.
 
-## Roadmap
+## Contributing
 
-v1 milestones are in [`ROADMAP.md`](ROADMAP.md); what comes next is ranked in [`BACKLOG.md`](BACKLOG.md).
+Bug reports and ideas are welcome in [issues](https://github.com/issamYahiaoui/voice-latency-bench/issues). Changes per release are in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## License
 
