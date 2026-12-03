@@ -4,32 +4,14 @@
    project rules go below and only use its variables. */
 @import "../public/ink.css" layer(base);
 
-/* Dark is the default; a button sets data-theme="light" on <html>. */
+/* Dark is the default; the theme switch sets data-theme="light" on <html>. */
 @custom-variant dark (&:where(html:not([data-theme="light"]), html:not([data-theme="light"]) *));
 @custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
 
-/* Map the component tokens onto the black and white tokens. Only neutral greys. */
+/* Utility colours map onto the black and white tokens. Only neutral greys. */
 :root {
-  --radius: 0.75rem;
-  --background: var(--page);
-  --foreground: var(--ink);
-  --card: var(--fill);
-  --card-foreground: var(--ink);
-  --primary: var(--ink);
-  --primary-foreground: var(--on-ink);
-  --secondary: var(--fill-2);
-  --secondary-foreground: var(--ink);
-  --muted: var(--fill-2);
-  --muted-foreground: var(--ink-secondary);
-  --accent: var(--fill-2);
-  --accent-foreground: var(--ink);
-  --border: var(--line);
-  --input: var(--line-strong);
-  --ring: var(--ink);
-
   /* Chart segments differ by lightness and by fill pattern, and carry a direct label. */
   --seg-1: var(--ink);
-  --seg-2: var(--ink-secondary);
   --seg-3: var(--line-strong);
   --seg-4: var(--fill-2);
 }
@@ -38,29 +20,13 @@
   --font-sans: "DM Sans", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --font-display: "Outfit", system-ui, sans-serif;
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: var(--radius-card);
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-meta: var(--ink-meta);
+  --color-background: var(--page);
+  --color-foreground: var(--ink);
+  --color-muted-foreground: var(--ink-secondary);
+  --color-border: var(--line);
+  --color-ring: var(--ink);
   --color-line-strong: var(--line-strong);
   --color-seg-1: var(--seg-1);
-  --color-seg-2: var(--seg-2);
   --color-seg-3: var(--seg-3);
   --color-seg-4: var(--seg-4);
 }
@@ -72,6 +38,179 @@
 }
 
 @layer components {
+  /* Page rhythm. Gaps come only from 4, 8, 12, 16, 24, 32, 40, 60 and 88. */
+  .page {
+    padding-block: 60px 88px;
+  }
+  .page-head {
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+  }
+  .page-head .note {
+    max-width: 72ch;
+  }
+  .page-acts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px 24px;
+    margin-top: 12px;
+  }
+  .filter-bar,
+  .runtime {
+    margin-top: 24px;
+  }
+  .section {
+    margin-top: 88px;
+  }
+  .section-head {
+    display: grid;
+    gap: 12px;
+  }
+  .section-head p {
+    max-width: 72ch;
+  }
+  .section-body {
+    margin-top: 24px;
+    min-width: 0;
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    align-items: start;
+  }
+  .media {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-tile);
+  }
+
+  /* Choices: a label and a row of chips on one centre line. */
+  .choices {
+    display: grid;
+    gap: 16px;
+  }
+  .choice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+  }
+  .choice > .label {
+    min-width: 72px;
+  }
+  .chip[data-state="on"] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--on-ink);
+  }
+
+  /* Delay fields: two columns that start at the same y, label above slider and number. */
+  .delays {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .delay-label {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .delay-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .delay-controls input[type="range"] {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    margin: 0;
+    accent-color: var(--ink);
+  }
+  .delay-controls .input {
+    width: 112px;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Blocks: the title shortens rather than wraps; a chart sits 16px in. */
+  .block-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .block-title:last-child {
+    padding-inline-end: 16px;
+  }
+  .block-acts {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    padding-inline-end: 4px;
+  }
+  .chart {
+    display: grid;
+    gap: 24px;
+    padding: 16px;
+  }
+  .block .out.error {
+    margin: 16px;
+  }
+  /* Two header rows: the stage name spans its p50 and p95 columns. */
+  .data thead tr:first-child th[rowspan] {
+    vertical-align: bottom;
+  }
+  .data thead th.group {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  /* An icon button: 44px to hit, its 20px glyph lines up with the content edge. */
+  .icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .icon:hover {
+    background: var(--fill-2);
+  }
+  .icon::before {
+    content: "";
+    width: 20px;
+    height: 20px;
+    background: currentColor;
+    -webkit-mask: var(--face) center / contain no-repeat;
+    mask: var(--face) center / contain no-repeat;
+  }
+  .icon.play {
+    --face: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round'%3E%3Cpath d='M7 4.5v15l12-7.5z'/%3E%3C/svg%3E");
+  }
+  .icon.pause {
+    --face: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round'%3E%3Cpath d='M8 5v14M16 5v14'/%3E%3C/svg%3E");
+  }
+  .clock {
+    color: var(--ink-meta);
+    font: 400 13px/1 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
   /* Patterns for chart segments, so neighbours differ by more than lightness. */
   .seg-hatch {
     background-image: repeating-linear-gradient(135deg, var(--ink) 0 2px, transparent 2px 6px);
@@ -88,30 +227,26 @@
     outline: 1px solid var(--line-strong);
     outline-offset: -1px;
   }
+
   /* The header fits on one line at phone width. */
   .brand,
-  .top nav a,
-  .theme {
+  .top nav a {
     white-space: nowrap;
   }
-  @media (max-width: 480px) {
-    .top .wrap {
-      gap: 0;
-    }
-    .brand {
-      font-size: 15px;
-    }
-    .top nav {
-      gap: 0;
-    }
-    .top nav a,
-    .theme {
-      padding-inline: 7px;
-      font-size: 14px;
+
+  @media (max-width: 820px) {
+    .pair,
+    .delays {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
-  /* Range sliders in ink. */
-  input[type="range"] {
-    accent-color: var(--ink);
+  @media (max-width: 480px) {
+    .brand {
+      font-size: 16px;
+    }
+    .top nav a {
+      padding-inline: 8px;
+      font-size: 14px;
+    }
   }
 }

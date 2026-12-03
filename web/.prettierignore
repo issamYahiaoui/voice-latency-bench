@@ -9,3 +9,4 @@ public/py
 test-results
 playwright-report
 public/ink.css
+public/ink.js

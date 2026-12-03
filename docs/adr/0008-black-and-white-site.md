@@ -22,13 +22,26 @@ greyscale print, and in screenshots, and it tied the site to one look per page.
   pattern (solid, hatched, dotted, outlined), and every bar also prints its numbers as text.
   Overhead bars are solid when a harness is slower than raw and hatched when it is faster.
   Errors and "speaking" are a shape plus a word (`.state.fail`, `.state.ok`).
-- Dark is the default whatever the system preference. The header button sets
-  `data-theme="light"` on `<html>` and remembers the choice in `localStorage`; an inline script
-  in `<head>` applies it before first paint.
+- Dark is the default whatever the system preference. The header's theme switch is an icon
+  with no text (a sun in the dark theme, a moon in the light one), a toggle button labelled
+  "Light theme" that is pressed while the light theme is on. It sets `data-theme` on `<html>`
+  and remembers the choice in `localStorage`; an inline script in `<head>` applies it before
+  first paint.
+- Code, JSON and tables use the stylesheet's shared blocks: a titled `figure.block` with a
+  copy button, shade-only code highlighting, a folding JSON tree and sortable `table.data`.
+  The stylesheet's script, `web/public/ink.js`, is served unchanged beside `ink.css`. React
+  owns the markup, so the page does not run that script in the browser; `web/lib/ink.ts`
+  loads its pure `tokens` helper at build time and the server renders the same spans the
+  script would add.
+- Spacing comes from one scale (4, 8, 12, 16, 24, 32, 40, 60, 88 px): sections start 88 px
+  apart, a heading sits 12 px above its intro and the content 24 px below it, everything in
+  a block starts and ends 16 px in, and every page shares the header's left and right edges.
 - Text keeps 4.5:1 contrast and control borders 3:1 in both themes.
 
 ## Consequences
 
-- Tests in `web/e2e/site.spec.ts` check the header, the dark default, the remembered theme,
-  that fonts come from the site itself, and the 404 page, locally and against the deployed site.
-- To update the stylesheet, replace `ink.css` and the fonts as a whole rather than editing them.
+- Tests in `web/e2e/site.spec.ts` check the header order, the dark default, the icon theme
+  switch and the remembered choice, the shared blocks and table sorting, that fonts come from
+  the site itself, and the 404 page, locally and against the deployed site.
+- To update the stylesheet, replace `ink.css`, `ink.js` and the fonts as a whole rather than
+  editing them.
