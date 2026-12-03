@@ -15,7 +15,7 @@ Runs the same STT, LLM and TTS providers through raw calls, Pipecat and LiveKit 
   <a href="docs/walkthrough.mp4"><img src="assets/demo.gif" alt="vbench run output for raw, Pipecat and LiveKit Agents with fixed-delay fake providers, then the results page: p50 and p95 per stage and each harness's overhead against the raw baseline." width="90%"></a>
 </p>
 
-Walkthrough video (about 90 s, captioned): [`docs/walkthrough.mp4`](docs/walkthrough.mp4). Still image: [`assets/demo.png`](assets/demo.png). Live results page: deployed to Cloudflare by the release workflow; the URL goes here once the Cloudflare secrets are set.
+Walkthrough video (about 90 s, captioned): [`docs/walkthrough.mp4`](docs/walkthrough.mp4). Still image: [`assets/demo.png`](assets/demo.png). Live results page: [voice-latency-bench.mr-issam-yahiaoui.workers.dev](https://voice-latency-bench.mr-issam-yahiaoui.workers.dev), deployed to Cloudflare by the release workflow.
 
 ## Quickstart
 
