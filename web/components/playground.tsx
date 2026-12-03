@@ -27,21 +27,14 @@ import {
 } from "@/lib/playground";
 import { loadPythonRuntime, type PythonRuntime } from "@/lib/python-runtime";
 
+import { SEGMENT_FILL } from "./segments";
+
 type Runtime =
   | { state: "loading" }
   | { state: "ready"; runtime: PythonRuntime; ideal: Timeline }
   | { state: "failed"; error: string };
 
 type DelayInputs = Record<DelayKey, string>;
-
-const SEGMENT_CLASS: Record<SegmentKind, string> = {
-  stt: "bg-seg-1",
-  glue: "bg-muted-foreground/40",
-  llm: "bg-seg-2",
-  sentence: "bg-seg-2/50",
-  tts: "bg-seg-3",
-  output: "bg-seg-4",
-};
 
 const STAGE_LABEL: Record<TimelineStage, string> = {
   stt_first_partial: "STT first partial",
@@ -251,11 +244,7 @@ export function Playground({ recorded }: { recorded: RecordedRun | null }) {
               className="flex-wrap"
             >
               {PRESETS.map((p) => (
-                <ToggleGroupItem
-                  key={p.id}
-                  value={p.id}
-                  className="px-3 data-[state=on]:text-amber"
-                >
+                <ToggleGroupItem key={p.id} value={p.id} className="px-3">
                   {p.label}
                 </ToggleGroupItem>
               ))}
@@ -280,7 +269,7 @@ export function Playground({ recorded }: { recorded: RecordedRun | null }) {
                 aria-labelledby="language-label"
               >
                 {languages.map((l) => (
-                  <ToggleGroupItem key={l} value={l} className="px-4 data-[state=on]:text-amber">
+                  <ToggleGroupItem key={l} value={l} className="px-4">
                     {l}
                   </ToggleGroupItem>
                 ))}
@@ -308,7 +297,7 @@ export function Playground({ recorded }: { recorded: RecordedRun | null }) {
                     }
                     onChange={(e) => setDelay(key, e.target.value)}
                     aria-label={`${label} slider, milliseconds`}
-                    className="h-6 min-w-0 flex-1 accent-amber"
+                    className="h-6 min-w-0 flex-1"
                   />
                   <input
                     id={`${key}-number`}
@@ -319,7 +308,7 @@ export function Playground({ recorded }: { recorded: RecordedRun | null }) {
                     step={1}
                     value={inputs[key]}
                     onChange={(e) => setDelay(key, e.target.value)}
-                    className="h-9 w-24 rounded-md border border-input bg-background px-2 font-mono text-sm tabular-nums focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                    className="h-11 w-24 rounded-[var(--radius-input)] border border-input bg-background px-3 font-mono text-sm tabular-nums focus-visible:border-foreground focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-foreground"
                   />
                   <span className="text-xs text-muted-foreground">ms</span>
                 </div>
@@ -329,8 +318,9 @@ export function Playground({ recorded }: { recorded: RecordedRun | null }) {
           {errors.length ? (
             <div
               role="alert"
-              className="rounded-md border border-destructive/50 px-3 py-2 text-sm text-destructive"
+              className="flex flex-col gap-1 rounded-[var(--radius-tile)] border border-dashed border-foreground px-4 py-3 text-sm"
             >
+              <span className="state fail">Invalid input</span>
               {errors.map((e) => (
                 <p key={e}>{e}</p>
               ))}
@@ -395,9 +385,10 @@ function RuntimeStatus({ runtime }: { runtime: Runtime }) {
     return (
       <p
         role="alert"
-        className="rounded-md border border-destructive/50 px-3 py-2 text-sm text-destructive"
+        className="flex flex-col gap-1 rounded-[var(--radius-tile)] border border-dashed border-foreground px-4 py-3 text-sm"
       >
-        The Python runtime failed to load: {runtime.error}
+        <span className="state fail">Python did not load</span>
+        <span>The Python runtime failed to load: {runtime.error}</span>
       </p>
     );
   }
@@ -458,7 +449,7 @@ function Legend() {
         <li key={kind} className="flex items-center gap-1.5">
           <span
             aria-hidden="true"
-            className={`inline-block size-3 rounded-sm ${SEGMENT_CLASS[kind]}`}
+            className={`inline-block h-3 w-6 rounded-full border border-line-strong ${SEGMENT_FILL[kind]}`}
           />
           {label}
         </li>
@@ -504,12 +495,12 @@ function TimelineRow({
         <div
           role="img"
           aria-label={summary}
-          className="flex h-5 w-full overflow-hidden rounded-sm bg-muted"
+          className="flex h-5 w-full overflow-hidden rounded-full border border-border bg-background"
         >
           {parts.map((p) => (
             <div
               key={p.kind}
-              className={SEGMENT_CLASS[p.kind]}
+              className={`border-r border-background last:border-r-0 ${SEGMENT_FILL[p.kind]}`}
               style={{ width: `${percentOf(p.to - p.from, scale)}%` }}
               title={`${p.label}: ${formatMs(p.to - p.from)} ms`}
             />
@@ -518,15 +509,26 @@ function TimelineRow({
         {elapsed !== null ? (
           <div
             aria-hidden="true"
-            className="absolute -top-1 -bottom-1 w-0.5 bg-foreground"
+            className="absolute -top-1 -bottom-1 w-0.5 bg-foreground outline outline-2 outline-background"
             style={{ left: `${percentOf(elapsed, scale)}%` }}
           />
         ) : null}
       </div>
+      <dl
+        aria-hidden="true"
+        className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted-foreground"
+      >
+        {parts.map((p) => (
+          <div key={p.kind} className="flex gap-1.5">
+            <dt>{p.label}</dt>
+            <dd className="font-mono tabular-nums">{formatMs(p.to - p.from)}</dd>
+          </div>
+        ))}
+      </dl>
       {latest ? (
         <p className="text-xs text-muted-foreground">
           {elapsed !== null && elapsed >= row.timeline.first_audio ? (
-            <span className="text-amber">Speaking.</span>
+            <span className="state ok">Speaking.</span>
           ) : (
             <>Reached: {STAGE_LABEL[latest]}</>
           )}

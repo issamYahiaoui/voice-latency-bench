@@ -8,3 +8,4 @@ public/pyodide
 public/py
 test-results
 playwright-report
+public/ink.css

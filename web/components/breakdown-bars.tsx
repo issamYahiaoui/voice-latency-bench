@@ -1,19 +1,7 @@
-import {
-  SEGMENTS,
-  breakdownSegments,
-  formatMs,
-  percentOf,
-  segmentsTotal,
-  type SegmentKey,
-} from "@/lib/latency";
+import { SEGMENTS, breakdownSegments, formatMs, percentOf, segmentsTotal } from "@/lib/latency";
 import type { GroupResult } from "@/lib/results";
 
-const SEGMENT_CLASS: Record<SegmentKey, string> = {
-  stt: "bg-seg-1",
-  llm: "bg-seg-2",
-  tts: "bg-seg-3",
-  output: "bg-seg-4",
-};
+import { SEGMENT_FILL } from "./segments";
 
 export function BreakdownBars({ groups, scaleMs }: { groups: GroupResult[]; scaleMs: number }) {
   if (groups.length === 0) {
@@ -29,7 +17,7 @@ export function BreakdownBars({ groups, scaleMs }: { groups: GroupResult[]; scal
           <li key={s.key} className="flex items-center gap-1.5">
             <span
               aria-hidden="true"
-              className={`inline-block size-3 rounded-sm ${SEGMENT_CLASS[s.key]}`}
+              className={`inline-block h-3 w-6 rounded-full border border-line-strong ${SEGMENT_FILL[s.key]}`}
             />
             {s.label}
           </li>
@@ -60,14 +48,14 @@ export function BreakdownBars({ groups, scaleMs }: { groups: GroupResult[]; scal
               <div
                 role="img"
                 aria-label={label}
-                className="flex h-4 w-full overflow-hidden rounded-sm bg-muted"
+                className="flex h-4 w-full overflow-hidden rounded-full border border-border bg-background"
               >
                 <div className="flex h-full" style={{ width: `${percentOf(total, scaleMs)}%` }}>
                   {segments.map((s) => (
                     <div
                       key={s.key}
                       title={`${s.label}: ${formatMs(s.ms)} ms`}
-                      className={`h-full ${SEGMENT_CLASS[s.key]}`}
+                      className={`h-full border-r border-background last:border-r-0 ${SEGMENT_FILL[s.key]}`}
                       style={{ width: `${percentOf(s.ms, total)}%` }}
                     />
                   ))}

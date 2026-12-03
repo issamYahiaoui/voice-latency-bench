@@ -1,20 +1,20 @@
 {
   "size": {
     "source": {
-      "CSS": 94,
+      "CSS": 101,
       "Python": 2401,
-      "TSX": 1437,
-      "TypeScript": 489
+      "TSX": 1515,
+      "TypeScript": 506
     },
     "tests": {
       "Python": 907,
-      "TypeScript (web)": 357
+      "TypeScript (web)": 390
     }
   },
   "tests": {
     "count": 81,
     "line_coverage_pct": 94,
-    "wall_s": 26.5
+    "wall_s": 26.1
   },
   "dependencies": {
     "core": 8,
@@ -22,8 +22,8 @@
     "livekit": 1,
     "openai": 1
   },
-  "image_mb": 301,
+  "image_mb": null,
   "machine": "Linux x86_64",
-  "commit": "1e44c90",
+  "commit": "98def0e",
   "date": "2026-12-03"
 }

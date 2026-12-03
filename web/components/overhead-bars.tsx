@@ -8,7 +8,7 @@ function DivergingBar({ value, scale, thick }: { value: number; scale: number; t
   return (
     <div className={`relative w-full ${thick ? "h-3" : "h-1.5"}`}>
       <div
-        className={`absolute top-0 h-full rounded-sm ${value >= 0 ? "bg-amber" : "bg-neg"} ${thick ? "" : "opacity-60"}`}
+        className={`absolute top-0 h-full rounded-full ${value >= 0 ? "bg-foreground" : "seg-hatch border border-foreground"} ${thick ? "" : "opacity-60"}`}
         style={{ ...side, width: `${width}%` }}
       />
     </div>
@@ -27,8 +27,8 @@ export function OverheadBars({ rows, scaleMs }: { rows: OverheadResult[]; scaleM
   return (
     <div className="flex flex-col gap-4">
       <p className="text-xs text-muted-foreground">
-        Bars to the right: slower than raw. To the left: faster. Thick bar p50, thin bar p95. Scale
-        ±{scaleMs.toFixed(1)} ms.
+        Solid bars to the right: slower than raw. Hatched bars to the left: faster. Thick bar p50,
+        thin bar p95. Scale ±{scaleMs.toFixed(1)} ms.
       </p>
       <ul className="flex flex-col gap-4">
         {rows.map((r) => {
@@ -44,7 +44,7 @@ export function OverheadBars({ rows, scaleMs }: { rows: OverheadResult[]; scaleM
               <div
                 role="img"
                 aria-label={`${name}: overhead against raw baseline, p50 ${formatSignedMs(r.p50_ms)} ms, p95 ${formatSignedMs(r.p95_ms)} ms.`}
-                className="relative flex flex-col gap-1 rounded-sm bg-muted/60 py-1"
+                className="relative flex flex-col gap-1 rounded-full border border-border px-1 py-1"
               >
                 <div
                   aria-hidden="true"

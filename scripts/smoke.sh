@@ -20,6 +20,8 @@ check() {
 check / "Time to first audio"
 check / "raw"
 check /playground "playground"
+check / "All projects"
+check /ink.css "data-theme"
 check /py/manifest.json "voice_latency_bench"
 curl -fsS --max-time 30 -o /dev/null "$url/pyodide/pyodide.asm.wasm" && echo "ok   $url/pyodide/pyodide.asm.wasm"
 curl -fsS --max-time 20 -o /dev/null "$url/walkthrough.mp4" && echo "ok   $url/walkthrough.mp4"

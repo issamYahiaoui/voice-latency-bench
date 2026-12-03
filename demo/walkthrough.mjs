@@ -45,7 +45,7 @@ async function caption(page, text) {
       Object.assign(el.style, {
         position: "fixed", left: "50%", bottom: "28px", transform: "translateX(-50%)",
         maxWidth: "1100px", padding: "14px 22px", borderRadius: "10px", zIndex: "9999",
-        background: "rgba(17,17,17,0.88)", color: "#fff", font: "600 22px/1.35 system-ui, sans-serif",
+        background: "rgba(10,10,10,0.9)", color: "#ffffff", font: "500 22px/1.35 \"DM Sans\", system-ui, sans-serif",
         textAlign: "center",
       });
       document.body.appendChild(el);
@@ -65,7 +65,7 @@ async function terminal(page, show) {
       el.textContent = "$ uv run vbench run --config bench/overhead.yaml\n\n" + report;
       Object.assign(el.style, {
         position: "fixed", inset: "24px 24px 120px 24px", margin: 0, padding: "20px",
-        background: "#0d1117", color: "#e6edf3", font: "13px/1.45 ui-monospace, monospace",
+        background: "#0a0a0a", color: "#f5f5f5", font: "13px/1.45 \"JetBrains Mono\", ui-monospace, monospace",
         overflow: "hidden", borderRadius: "10px", zIndex: "9998", whiteSpace: "pre",
       });
       document.body.appendChild(el);
