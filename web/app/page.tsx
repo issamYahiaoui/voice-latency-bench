@@ -27,7 +27,8 @@ export default function Page() {
         </h1>
         <p className="lead">
           Time to first audio for the same STT, LLM and TTS providers run through each voice agent
-          harness, in English and Arabic. Overhead is measured against raw provider calls.
+          harness, in English and Arabic, and the time each takes to go quiet when the user talks
+          over it. Overhead is measured against raw provider calls.
         </p>
         <div className="page-acts">
           <Link href="/playground" className="btn arrow">
@@ -40,7 +41,12 @@ export default function Page() {
         </div>
       </header>
 
-      <ResultsView groups={doc.groups} overhead={doc.overhead} wer={doc.wer} />
+      <ResultsView
+        groups={doc.groups}
+        overhead={doc.overhead}
+        wer={doc.wer}
+        bargeInAfterMs={meta.barge_in_after_ms}
+      />
 
       <Section
         id="run"

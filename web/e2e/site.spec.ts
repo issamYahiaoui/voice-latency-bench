@@ -87,3 +87,12 @@ test("the missing page offers a way back", async ({ page }) => {
   await page.getByRole("link", { name: "Results" }).click();
   await expect(page).toHaveURL(/\/$/);
 });
+
+test("the barge-in section shows the time to stop for every harness", async ({ page }) => {
+  await page.goto("/");
+  const section = page.getByRole("region", { name: "Stopping on a barge-in" });
+  await expect(section).toContainText("ms after its first audio");
+  const rows = section.locator("figure.block table.data tbody tr");
+  await expect(rows).toHaveCount(6);
+  await expect(rows.first().locator("td.num").first()).toHaveText(/^\d+\.\d$/);
+});

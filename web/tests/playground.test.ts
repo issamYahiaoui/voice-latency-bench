@@ -39,12 +39,14 @@ function sample(harness: string, language: string, shift: number, run = 0): Turn
     tts_request_ms: 550 + shift,
     tts_first_byte_ms: 700 + shift,
     first_audio_ms: 700 + shift,
+    barge_in_ms: 800 + shift,
+    stop_audio_ms: 801 + shift,
   };
 }
 
 function doc(samples: TurnSample[], meta: Partial<ResultsDocument["meta"]> = {}): ResultsDocument {
   return {
-    schema_version: "1",
+    schema_version: "2",
     meta: {
       created_at: "2026-12-01T00:00:00Z",
       commit: "abc1234",
@@ -52,6 +54,7 @@ function doc(samples: TurnSample[], meta: Partial<ResultsDocument["meta"]> = {})
       python: "3.12",
       clock: "monotonic",
       stt_mode: "batch",
+      barge_in_after_ms: 100,
       runs: 3,
       warmup: 1,
       providers: { stt: "fake-stt", llm: "fake-llm", tts: "fake-tts" },
@@ -166,7 +169,11 @@ describe("SimulationSchema", () => {
   it("parses what vbench.playground returns", () => {
     const ok = SimulationSchema.parse({
       ok: true,
-      timings: Object.fromEntries(Object.entries(ideal).map(([k, v]) => [`${k}_ms`, v])),
+      timings: {
+        ...Object.fromEntries(Object.entries(ideal).map(([k, v]) => [`${k}_ms`, v])),
+        barge_in_ms: 840,
+        stop_audio_ms: 880,
+      },
     });
     expect(ok.ok && timelineFromTimings(ok.timings)).toEqual(ideal);
     expect(SimulationSchema.parse({ ok: false, error: "bad" })).toEqual({
