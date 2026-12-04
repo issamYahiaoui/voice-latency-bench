@@ -5,6 +5,7 @@ warmup: 5
 clock: monotonic
 harnesses: [raw, pipecat, livekit]
 languages: [en, ar]
+barge_in_after_ms: 100 # the user talks over each reply this long after its first audio
 providers:
   kind: fake
   stt_first_partial_ms: 100

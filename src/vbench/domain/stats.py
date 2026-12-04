@@ -53,3 +53,8 @@ def summarize_stages(turns: Sequence[TurnTimings]) -> dict[Stage, Summary]:
 
 def summarize_glue(turns: Sequence[TurnTimings]) -> Summary:
     return Summary.of([t.glue_ms for t in turns])
+
+
+def summarize_stop(turns: Sequence[TurnTimings]) -> Summary:
+    """Time to stop the reply's audio after the user talks over it."""
+    return Summary.of([t.stop_ms for t in turns])

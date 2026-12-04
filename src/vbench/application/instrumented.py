@@ -6,8 +6,9 @@ are taken at the same place for every harness and only the glue between them dif
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import AsyncIterator, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from vbench.application.ports import (
     ChatMessage,
@@ -127,6 +128,7 @@ class InstrumentedTurn:
     _stt: InstrumentedSTT | InstrumentedStreamingSTT
     llm: InstrumentedLLM
     tts: InstrumentedTTS
+    audio_started: asyncio.Event = field(default_factory=asyncio.Event)
 
     @classmethod
     def open(cls, providers: Providers, clock: Clock) -> InstrumentedTurn:
@@ -166,8 +168,28 @@ class InstrumentedTurn:
         return self._stt
 
     def first_audio(self) -> None:
-        """Call where the harness hands audio to its output transport."""
+        """Call for every chunk the harness hands to its output transport.
+
+        Audio handed out after `audio_stopped()` moves the stop to now: the reply was not
+        silenced yet.
+        """
         self.recorder.mark(Stage.FIRST_AUDIO)
+        self.audio_started.set()
+        if self.recorder.has(Stage.STOP_AUDIO):
+            self.recorder.remark(Stage.STOP_AUDIO)
+
+    def barge_in(self) -> None:
+        """The user starts talking over the reply."""
+        self.recorder.mark(Stage.BARGE_IN)
+
+    @property
+    def barged_in(self) -> bool:
+        return self.recorder.has(Stage.BARGE_IN)
+
+    def audio_stopped(self) -> None:
+        """Call where the harness stops or clears its audio output after a barge-in."""
+        if self.barged_in:
+            self.recorder.mark(Stage.STOP_AUDIO)
 
 
 SYSTEM_PROMPT = "You are a voice assistant. Answer in one or two short sentences."

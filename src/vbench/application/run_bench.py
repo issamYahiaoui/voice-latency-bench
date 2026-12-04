@@ -19,7 +19,7 @@ from vbench.application.results import (
 from vbench.application.speech import final_transcript
 from vbench.domain.corpus import Language, Utterance
 from vbench.domain.overhead import overhead_against_baseline
-from vbench.domain.stats import Summary, summarize_glue, summarize_stages
+from vbench.domain.stats import Summary, summarize_glue, summarize_stages, summarize_stop
 from vbench.domain.timings import Stage, TurnTimings
 from vbench.domain.wer import word_error_rate
 
@@ -102,6 +102,7 @@ async def run_bench(
                         language=language.value,
                         stages={s.value: _stats(v) for s, v in stages.items()},
                         glue=_stats(summarize_glue(timings)),
+                        stop=_stats(summarize_stop(timings)),
                     )
                 )
         finally:

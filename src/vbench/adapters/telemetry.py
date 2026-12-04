@@ -36,12 +36,14 @@ class OtelTurnObserver:
 
     stage_ms: Histogram
     glue_ms: Histogram
+    stop_ms: Histogram
 
     def on_turn(self, harness: str, language: str, timings: TurnTimings) -> None:
         base = {"harness": harness, "language": language}
         for stage in REPORTED_STAGES:
             self.stage_ms.record(timings.stage_ms(stage), {**base, "stage": stage.value})
         self.glue_ms.record(timings.glue_ms, base)
+        self.stop_ms.record(timings.stop_ms, base)
         context = trace.get_current_span().get_span_context()
         _log.info(
             json.dumps(
@@ -51,6 +53,7 @@ class OtelTurnObserver:
                     "trace_id": format(context.trace_id, "032x"),
                     "first_audio_ms": round(timings.first_audio_ms, 3),
                     "glue_ms": round(timings.glue_ms, 3),
+                    "stop_ms": round(timings.stop_ms, 3),
                 }
             )
         )
@@ -82,6 +85,11 @@ def configure_telemetry(settings: Settings) -> OtelTurnObserver | None:
         ),
         glue_ms=meter.create_histogram(
             "vbench.turn.glue", unit="ms", description="Time to first audio not spent on providers"
+        ),
+        stop_ms=meter.create_histogram(
+            "vbench.turn.stop",
+            unit="ms",
+            description="Time to stop the reply's audio after the user talks over it",
         ),
     )
 

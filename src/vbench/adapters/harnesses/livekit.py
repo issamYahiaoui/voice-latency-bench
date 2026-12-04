@@ -12,8 +12,12 @@ the turn clock starts (raw starts it with the whole utterance in hand) and
 `commit_user_turn()` is called. The STT declares `manual_flush`, so LiveKit flushes its STT
 pipeline and the stream transcribes the buffered utterance. Endpointing delay: `min_delay`
 is 0.0 s, its minimum (LiveKit's default is 0.5 s), so no fixed wait follows the final
-transcript. Interruptions, preemptive generation and the user-away timer are off: a
-benchmark turn has no overlapping speech.
+transcript. Interruption detection, preemptive generation and the user-away timer are off:
+nothing in a benchmark turn should be mistaken for the user talking.
+
+Barge-in: `session.interrupt(force=True)`, the call a push-to-talk app makes when the user
+presses to talk over the agent. LiveKit cancels the speech and clears the audio output;
+the reply goes silent at `_FirstAudioSink.clear_buffer`.
 
 The rest is LiveKit's own: STT pipeline, end-of-turn task, speech scheduling, `llm_node`,
 `tts.StreamAdapter` with its blingfire sentence tokenizer, `AudioEmitter` framing and audio
@@ -45,8 +49,9 @@ from livekit.agents import (
     utils,
 )
 from livekit.agents.language import LanguageCode
-from livekit.agents.voice import Agent, AgentSession, io
+from livekit.agents.voice import Agent, AgentSession, SpeechHandle, io
 
+from vbench.application.barge_in import DEFAULT_AFTER_MS, ReplyEndedError, talk_over
 from vbench.application.instrumented import SYSTEM_PROMPT, InstrumentedTurn, Providers
 from vbench.application.ports import ChatMessage, Clock, Transcript
 from vbench.application.speech import AudioFeed, speak
@@ -327,6 +332,8 @@ class _FirstAudioSink(io.AudioOutput):
         self._finish(interrupted=False)
 
     def clear_buffer(self) -> None:
+        if self._slot.turn is not None:
+            self._slot.turn.audio_stopped()
         self._finish(interrupted=True)
 
     def _finish(self, *, interrupted: bool) -> None:
@@ -393,6 +400,7 @@ class LiveKitPipeline:
     providers: Providers
     clock: Clock
     harness: str = "livekit"
+    barge_in_after_ms: float = DEFAULT_AFTER_MS
     _slot: _TurnSlot = field(default_factory=_TurnSlot)
     _live: _Live | None = None
 
@@ -405,7 +413,7 @@ class LiveKitPipeline:
                 turn = await self._speak(live, utterance)
             else:
                 turn = await self._hand_over(live, utterance)
-            await self._commit_and_play(live)
+            await self._commit_and_play(live, turn)
         except BaseException:
             await self.aclose()  # a provider error can stop LiveKit's STT pipeline for good
             raise
@@ -435,13 +443,33 @@ class LiveKitPipeline:
         await live.audio_in.drained()
         return turn
 
-    async def _commit_and_play(self, live: _Live) -> None:
+    async def _commit_and_play(self, live: _Live, turn: InstrumentedTurn) -> None:
         commit = live.session.commit_user_turn(
             transcript_timeout=_TRANSCRIPT_TIMEOUT_S, return_handle=True
         )
         result = await _unless_failed(self._slot, commit)
         if result.speech_handle is not None:
-            await _unless_failed(self._slot, result.speech_handle.wait_for_playout())
+            await self._play_until_barge_in(live, result.speech_handle, turn)
+
+    async def _play_until_barge_in(
+        self, live: _Live, speech: SpeechHandle, turn: InstrumentedTurn
+    ) -> None:
+        """The user talks over the reply as a push-to-talk app reports it: `interrupt()`.
+        `force` because interruption detection is off. LiveKit clears the audio output,
+        which is where the reply goes silent."""
+        playout = asyncio.ensure_future(speech.wait_for_playout())
+        user = asyncio.ensure_future(talk_over(turn, self.clock, self.barge_in_after_ms))
+        try:
+            await _unless_failed(
+                self._slot, asyncio.wait({playout, user}, return_when=asyncio.FIRST_COMPLETED)
+            )
+            if not user.done():
+                raise ReplyEndedError(self.barge_in_after_ms)
+            await _unless_failed(self._slot, live.session.interrupt(force=True))
+            await _unless_failed(self._slot, playout)
+        finally:
+            user.cancel()
+            playout.cancel()
 
     async def aclose(self) -> None:
         if self._live is not None:

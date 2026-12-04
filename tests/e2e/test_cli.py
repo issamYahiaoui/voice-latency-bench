@@ -28,7 +28,7 @@ def test_fake_run_is_identical_twice_and_reports(tmp_path: Path) -> None:
         outputs.append(out.read_text())
     assert outputs[0] == outputs[1]
     doc = json.loads(outputs[0])
-    assert doc["schema_version"] == "1"
+    assert doc["schema_version"] == "2"
     assert {g["language"] for g in doc["groups"]} == {"en", "ar"}
 
     report = runner.invoke(app, ["report", "--input", str(tmp_path / "a.json")])

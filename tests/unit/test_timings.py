@@ -38,6 +38,8 @@ def test_provider_and_glue_split() -> None:
         Stage.TTS_REQUEST: 560,
         Stage.TTS_FIRST_BYTE: 710,
         Stage.FIRST_AUDIO: 720,
+        Stage.BARGE_IN: 820,
+        Stage.STOP_AUDIO: 835,
     }
     for stage, ms in marks.items():
         clock.t = ms * 1_000_000
@@ -45,6 +47,18 @@ def test_provider_and_glue_split() -> None:
     timings = recorder.timings()
     assert timings.provider_ms == pytest.approx(200 + 300 + 150)
     assert timings.glue_ms == pytest.approx(70)
+    assert timings.stop_ms == pytest.approx(15)
+
+
+def test_remark_moves_a_stage_to_now() -> None:
+    clock = StepClock()
+    recorder = TurnRecorder(now_ns=clock)
+    recorder.start()
+    for stage in Stage:
+        recorder.mark(stage)
+    clock.t = 7_000_000
+    recorder.remark(Stage.STOP_AUDIO)
+    assert recorder.timings().stop_audio_ms == 7.0
 
 
 def test_missing_stage_is_a_typed_error() -> None:

@@ -17,6 +17,8 @@ class Stage(StrEnum):
     TTS_REQUEST = "tts_request"
     TTS_FIRST_BYTE = "tts_first_byte"
     FIRST_AUDIO = "first_audio"
+    BARGE_IN = "barge_in"
+    STOP_AUDIO = "stop_audio"
 
 
 class MissingStageError(Exception):
@@ -29,7 +31,11 @@ class MissingStageError(Exception):
 
 @dataclass(frozen=True, slots=True)
 class TurnTimings:
-    """Milliseconds from the end of user speech to each stage of one turn."""
+    """Milliseconds from the end of user speech to each stage of one turn.
+
+    `barge_in_ms` is when the user starts talking over the reply, and `stop_audio_ms` when
+    the harness has stopped handing reply audio to its output.
+    """
 
     stt_first_partial_ms: float
     stt_final_ms: float
@@ -38,6 +44,8 @@ class TurnTimings:
     tts_request_ms: float
     tts_first_byte_ms: float
     first_audio_ms: float
+    barge_in_ms: float
+    stop_audio_ms: float
 
     @property
     def provider_ms(self) -> float:
@@ -50,6 +58,11 @@ class TurnTimings:
     def glue_ms(self) -> float:
         """Time to first audio not spent waiting on a provider: the harness's own share."""
         return self.first_audio_ms - self.provider_ms
+
+    @property
+    def stop_ms(self) -> float:
+        """Time to stop: from the user talking over the reply to the reply's audio stopping."""
+        return self.stop_audio_ms - self.barge_in_ms
 
     def stage_ms(self, stage: Stage) -> float:
         value: float = getattr(self, f"{stage.value}_ms")
@@ -75,6 +88,10 @@ class TurnRecorder:
 
     def mark(self, stage: Stage) -> None:
         self._marks.setdefault(stage, self.now_ns())
+
+    def remark(self, stage: Stage) -> None:
+        """Move a stage to now: for a stage that is the last of several events."""
+        self._marks[stage] = self.now_ns()
 
     def has(self, stage: Stage) -> bool:
         return stage in self._marks
