@@ -209,6 +209,38 @@
           "legendFormat": "{{harness}}"
         }
       ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Time to stop audio p50 after a barge-in",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 25,
+        "w": 24,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.5, sum by (le, harness, language) (rate(vbench_turn_stop_milliseconds_bucket{harness=~\"$harness\", language=~\"$language\"}[$__rate_interval])))",
+          "legendFormat": "{{harness}} {{language}}"
+        }
+      ]
     }
   ]
 }
