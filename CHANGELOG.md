@@ -1,3 +1,17 @@
+# [0.5.0](https://github.com/issamYahiaoui/voice-latency-bench/compare/v0.4.0...v0.5.0) (2026-12-04)
+
+
+### Bug Fixes
+
+* **web:** refresh the shared stylesheet with stronger chip borders and a select arrow ([f605cca](https://github.com/issamYahiaoui/voice-latency-bench/commit/f605cca6cb29f452a16302ce7d6581042939e46d))
+
+
+### Features
+
+* measure the time to stop audio after a barge-in in every harness ([afcb815](https://github.com/issamYahiaoui/voice-latency-bench/commit/afcb815593e688ba3b2c036ba35a9cd177884c0d))
+* **ops:** add a dashboard panel for the time to stop audio after a barge-in ([781c50e](https://github.com/issamYahiaoui/voice-latency-bench/commit/781c50ea30b8546a265657a645bd70cf3507e78c))
+* **web:** show the time to stop on a barge-in per harness and language ([832d500](https://github.com/issamYahiaoui/voice-latency-bench/commit/832d500e38302345438e60b96345f0d1def2172d))
+
 # [0.4.0](https://github.com/issamYahiaoui/voice-latency-bench/compare/v0.3.0...v0.4.0) (2026-12-03)
 
 
