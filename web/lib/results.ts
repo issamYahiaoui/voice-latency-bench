@@ -1,5 +1,5 @@
 /**
- * The typed client for the results document (schema_version "1").
+ * The typed client for the results document (schema_version "2").
  *
  * Mirrors `src/vbench/application/results.py`: every Pydantic model there uses
  * `extra="forbid"`, so every object here is strict. The page reads the document
@@ -9,7 +9,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 
-export const SCHEMA_VERSION = "1";
+export const SCHEMA_VERSION = "2";
 
 export const StageStatsSchema = z.strictObject({
   n: z.int(),
@@ -30,6 +30,8 @@ export const TurnSampleSchema = z.strictObject({
   tts_request_ms: z.number(),
   tts_first_byte_ms: z.number(),
   first_audio_ms: z.number(),
+  barge_in_ms: z.number(),
+  stop_audio_ms: z.number(),
 });
 
 export const GroupResultSchema = z.strictObject({
@@ -37,6 +39,8 @@ export const GroupResultSchema = z.strictObject({
   language: z.string(),
   stages: z.record(z.string(), StageStatsSchema),
   glue: StageStatsSchema,
+  /** Time to stop the reply's audio after the user talks over it. */
+  stop: StageStatsSchema,
 });
 
 export const OverheadResultSchema = z.strictObject({
@@ -61,14 +65,15 @@ export const RunMetaSchema = z.strictObject({
   clock: z.string(),
   // Absent in documents written before streaming STT; Pydantic defaults it the same way.
   stt_mode: z.enum(["batch", "streaming"]).default("batch"),
+  barge_in_after_ms: z.number(),
   runs: z.int(),
   warmup: z.int(),
   providers: z.record(z.string(), z.string()),
 });
 
 export const ResultsDocumentSchema = z.strictObject({
-  // results.py types this as `str` with default "1". The page only knows how to
-  // draw version 1, so any other version is rejected rather than misread.
+  // results.py types this as `str` with a default. The page only knows how to draw
+  // this version, so any other version is rejected rather than misread.
   schema_version: z.literal(SCHEMA_VERSION).default(SCHEMA_VERSION),
   meta: RunMetaSchema,
   groups: z.array(GroupResultSchema),

@@ -166,6 +166,17 @@ def render(stats: dict[str, Any], bench: dict[str, Any]) -> str:
                 "time to first audio minus the raw baseline, same run",
             )
         )
+    after = bench["meta"]["barge_in_after_ms"]
+    for group in bench["groups"]:
+        stop = group["stop"]
+        rows.append(
+            (
+                f"Time to stop audio on a barge-in, {group['harness']} ({group['language']})",
+                f"p50 {stop['p50_ms']:.1f} ms, p95 {stop['p95_ms']:.1f} ms",
+                f"`make bench`, user talks over the reply {after:g} ms after first audio, "
+                f"{stop['n']} runs",
+            )
+        )
     for w in bench["wer"]:
         rows.append(
             (

@@ -19,6 +19,7 @@ export function group(
       first_audio: stat(audio, audio + 10),
     },
     glue: stat(glue),
+    stop: stat(1, 2),
   };
 }
 

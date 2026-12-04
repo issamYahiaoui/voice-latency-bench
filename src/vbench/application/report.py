@@ -27,6 +27,10 @@ def _streaming_note(stt_mode: str) -> list[str]:
     ]
 
 
+def _barge_in_after(doc: ResultsDocument) -> str:
+    return f"{doc.meta.barge_in_after_ms:g} ms after its first audio"
+
+
 def render_markdown(doc: ResultsDocument) -> str:
     meta = doc.meta
     lines = [
@@ -47,6 +51,26 @@ def render_markdown(doc: ResultsDocument) -> str:
         lines.append(
             f"| {group.harness} | {group.language} | " + " | ".join(cells) + f" | {glue} |"
         )
+    lines += [
+        "",
+        "## Time to stop audio after a barge-in (ms)",
+        "",
+        f"The user talks over each reply {_barge_in_after(doc)}; this is the time from then "
+        "until the harness has stopped handing the reply's audio to its output.",
+        "",
+        "| Harness | Lang | p50 | p95 |",
+        "|---|---|---:|---:|",
+    ]
+    lines += [
+        f"| {g.harness} | {g.language} | {_ms(g.stop.p50_ms)} | {_ms(g.stop.p95_ms)} |"
+        for g in doc.groups
+    ]
+    if meta.clock == "virtual":
+        lines += [
+            "",
+            "On the virtual clock this includes fake provider waits of work still running "
+            "beside the reply; time to stop is measured on the monotonic clock.",
+        ]
     if doc.overhead:
         lines += [
             "",

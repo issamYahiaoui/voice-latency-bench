@@ -10,15 +10,17 @@ const sample = (): Record<string, unknown> => JSON.parse(readFileSync(SAMPLE, "u
 describe("ResultsDocumentSchema", () => {
   it("accepts the bundled sample produced by `vbench run`", () => {
     const { doc } = loadResults(SAMPLE);
-    expect(doc.schema_version).toBe("1");
+    expect(doc.schema_version).toBe("2");
     expect(doc.groups.length).toBeGreaterThan(0);
     expect(doc.groups[0]?.stages.first_audio?.p50_ms).toBeTypeOf("number");
+    expect(doc.groups[0]?.stop.p50_ms).toBeTypeOf("number");
+    expect(doc.meta.barge_in_after_ms).toBeTypeOf("number");
   });
 
-  it("defaults schema_version to 1 like the Pydantic model", () => {
+  it("defaults schema_version to 2 like the Pydantic model", () => {
     const doc = sample();
     delete doc.schema_version;
-    expect(parseResults(doc).schema_version).toBe("1");
+    expect(parseResults(doc).schema_version).toBe("2");
   });
 
   it("defaults stt_mode to batch and accepts streaming", () => {
@@ -63,7 +65,7 @@ describe("ResultsDocumentSchema", () => {
   });
 
   it("rejects another schema version", () => {
-    expect(() => parseResults({ ...sample(), schema_version: "2" })).toThrowError(/schema_version/);
+    expect(() => parseResults({ ...sample(), schema_version: "1" })).toThrowError(/schema_version/);
   });
 
   it("reports unreadable JSON clearly", () => {

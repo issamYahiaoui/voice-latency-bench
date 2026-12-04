@@ -16,6 +16,7 @@ META = RunMeta(
     machine="m",
     python="p",
     clock="virtual",
+    barge_in_after_ms=100,
     runs=4,
     warmup=1,
     providers={},

@@ -98,11 +98,13 @@ export type TimelineStage = (typeof TIMELINE_STAGES)[number];
 /** Milliseconds from end of user speech to each stage of one turn. */
 export type Timeline = Record<TimelineStage, number>;
 
+/** The barge-in stages of a turn, which come after first audio and are not drawn here. */
+const BARGE_IN_STAGES = ["barge_in", "stop_audio"] as const;
+
 export const TimingsSchema = z.strictObject(
-  Object.fromEntries(TIMELINE_STAGES.map((s) => [`${s}_ms`, z.number()])) as Record<
-    `${TimelineStage}_ms`,
-    z.ZodNumber
-  >,
+  Object.fromEntries(
+    [...TIMELINE_STAGES, ...BARGE_IN_STAGES].map((s) => [`${s}_ms`, z.number()]),
+  ) as Record<`${TimelineStage | (typeof BARGE_IN_STAGES)[number]}_ms`, z.ZodNumber>,
 );
 
 /** What `vbench.playground.simulate_turn_json` returns. */

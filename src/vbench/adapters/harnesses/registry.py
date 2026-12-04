@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from importlib import import_module
 
+from vbench.application.barge_in import DEFAULT_AFTER_MS
 from vbench.application.instrumented import Providers
 from vbench.application.ports import Clock, VoicePipeline
 
@@ -19,7 +20,9 @@ class HarnessUnavailableError(Exception):
     """The harness's optional dependencies are not installed."""
 
 
-def harness_factory(name: str, providers: Providers, clock: Clock) -> Callable[[], VoicePipeline]:
+def harness_factory(
+    name: str, providers: Providers, clock: Clock, barge_in_after_ms: float = DEFAULT_AFTER_MS
+) -> Callable[[], VoicePipeline]:
     module_name, class_name, extra = _HARNESSES[name]
 
     def build() -> VoicePipeline:
@@ -28,7 +31,9 @@ def harness_factory(name: str, providers: Providers, clock: Clock) -> Callable[[
         except ImportError as error:
             hint = f"install it with `uv sync --extra {extra}`"
             raise HarnessUnavailableError(f"harness {name!r} unavailable: {hint}") from error
-        pipeline: VoicePipeline = getattr(module, class_name)(providers=providers, clock=clock)
+        pipeline: VoicePipeline = getattr(module, class_name)(
+            providers=providers, clock=clock, barge_in_after_ms=barge_in_after_ms
+        )
         return pipeline
 
     return build

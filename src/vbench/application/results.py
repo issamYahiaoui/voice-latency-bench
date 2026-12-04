@@ -1,4 +1,4 @@
-"""Versioned results document (schema_version 1), the boundary between `run` and `report`."""
+"""Versioned results document (schema_version 2), the boundary between `run` and `report`."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-SCHEMA_VERSION = "1"
+SCHEMA_VERSION = "2"
 
 
 class _Model(BaseModel):
@@ -32,6 +32,8 @@ class TurnSample(_Model):
     tts_request_ms: float
     tts_first_byte_ms: float
     first_audio_ms: float
+    barge_in_ms: float
+    stop_audio_ms: float
 
 
 class GroupResult(_Model):
@@ -39,6 +41,7 @@ class GroupResult(_Model):
     language: str
     stages: dict[str, StageStats]
     glue: StageStats
+    stop: StageStats
 
 
 class OverheadResult(_Model):
@@ -62,6 +65,7 @@ class RunMeta(_Model):
     python: str
     clock: str
     stt_mode: Literal["batch", "streaming"] = "batch"
+    barge_in_after_ms: float
     runs: int
     warmup: int
     providers: dict[str, str]

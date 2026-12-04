@@ -59,6 +59,13 @@ class BenchConfig(_Strict):
         description="batch: STT gets the finished utterance. streaming: STT hears it in "
         "real time, 20 ms at a time, and stt_final is measured from end of speech.",
     )
+    barge_in_after_ms: float = Field(
+        default=100,
+        ge=0,
+        le=10_000,
+        description="When the user talks over each reply, in ms after its first audio. "
+        "stop_audio is measured from then.",
+    )
     languages: list[Language] = Field(default_factory=lambda: [Language.EN, Language.AR])
     harnesses: list[HarnessName] = Field(default_factory=lambda: ["raw", "pipecat", "livekit"])
     providers: Annotated[FakeProviders | OpenAIProviders, Field(discriminator="kind")] = (

@@ -65,7 +65,10 @@ def build_corpus(config: BenchConfig) -> list[Utterance]:
 
 def build_plan(config: BenchConfig, providers: Providers, clock: Clock) -> BenchPlan:
     return BenchPlan(
-        harnesses=[(h, harness_factory(h, providers, clock)) for h in config.harnesses],
+        harnesses=[
+            (h, harness_factory(h, providers, clock, config.barge_in_after_ms))
+            for h in config.harnesses
+        ],
         corpus=build_corpus(config),
         languages=list(config.languages),
         runs=config.runs,
@@ -96,6 +99,7 @@ def build_meta(config: BenchConfig, providers: Providers, deterministic: bool) -
         python=platform.python_version() if not deterministic else "deterministic",
         clock=config.clock,
         stt_mode=config.stt_mode,
+        barge_in_after_ms=config.barge_in_after_ms,
         runs=config.runs,
         warmup=config.warmup,
         providers={"stt": providers.stt.name, "llm": providers.llm.name, "tts": providers.tts.name},

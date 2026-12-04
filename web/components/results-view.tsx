@@ -7,6 +7,7 @@ import { Choice } from "@/components/choice";
 import { GroupsTable } from "@/components/groups-table";
 import { OverheadBars } from "@/components/overhead-bars";
 import { Section } from "@/components/section";
+import { StopTable } from "@/components/stop-table";
 import { WerTable } from "@/components/wer-table";
 import {
   breakdownScale,
@@ -21,10 +22,12 @@ export function ResultsView({
   groups,
   overhead,
   wer,
+  bargeInAfterMs,
 }: {
   groups: GroupResult[];
   overhead: OverheadResult[];
   wer: WerResult[];
+  bargeInAfterMs: number;
 }) {
   const [language, setLanguage] = useState<LanguageFilter>("all");
   const languages = languagesOf([...groups, ...overhead, ...wer]);
@@ -65,6 +68,14 @@ export function ResultsView({
         description="Time to first audio minus the raw baseline in the same language, in milliseconds."
       >
         <OverheadBars rows={filterByLanguage(overhead, language)} scaleMs={overheadMax} />
+      </Section>
+
+      <Section
+        id="barge-in"
+        title="Stopping on a barge-in"
+        description={`The user talks over each reply ${bargeInAfterMs} ms after its first audio. Milliseconds from then until the harness has stopped handing the reply's audio to its output.`}
+      >
+        <StopTable groups={filterByLanguage(groups, language)} />
       </Section>
 
       {wer.length > 0 ? (
