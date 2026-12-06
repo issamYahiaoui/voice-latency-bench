@@ -1,6 +1,6 @@
 # 8. A black and white site: greys, patterns and words instead of colour
 
-Status: accepted
+Status: accepted, amended 2026-12-06
 
 ## Context
 
@@ -45,3 +45,9 @@ greyscale print, and in screenshots, and it tied the site to one look per page.
   the site itself, and the 404 page, locally and against the deployed site.
 - To update the stylesheet, replace `ink.css`, `ink.js` and the fonts as a whole rather than
   editing them.
+
+## Amended 2026-12-06
+
+The shared stylesheet now has one violet accent (`--accent`, `--accent-hover`, `--on-accent`), used
+only on the primary button, the current nav item and the focus ring. Chart segments, overhead bars and
+states stay greys, patterns and words.

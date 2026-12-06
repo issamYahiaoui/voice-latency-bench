@@ -103,7 +103,7 @@ Every turn ends with a barge-in, so every run also reports the time to stop: sto
 
 The [playground](https://voice-latency-bench.mr-issam-yahiaoui.workers.dev/playground) runs `vbench.playground` in the browser with Pyodide: the real raw pipeline against fake providers on the virtual clock, with the delays you set. Pipecat and LiveKit Agents cannot run in WebAssembly, so their share is recorded from the bundled benchmark run, per stage, and the page says so ([ADR 7](docs/adr/0007-browser-playground-with-pyodide.md)). To run it locally: `make web && make test-e2e`, or `make web` then `cd web && pnpm serve`.
 
-The site is black and white, dark by default with a light theme switch in the header. Stages in the charts differ by grey and pattern, not by colour, and every bar prints its numbers ([ADR 8](docs/adr/0008-black-and-white-site.md)).
+The site is black and white with one violet accent on the primary button, the current nav item and the focus ring, dark by default with a light theme switch in the header. Stages in the charts differ by grey and pattern, not by colour, and every bar prints its numbers ([ADR 8](docs/adr/0008-black-and-white-site.md)).
 
 Layout: `domain/` (timings, percentiles, WER, no I/O), `application/` (ports, use cases, instrumented wrappers), `adapters/` (clocks, fakes, OpenAI-compatible providers, harnesses, corpus, telemetry), `cli.py`, `playground.py`. The page and the playground are in `web/`; the Grafana dashboard is [`ops/grafana/dashboards/stages.json`](ops/grafana/dashboards/stages.json) (`docker compose --profile obs up`, then set `VBENCH_OTEL_ENABLED=true`).
 
