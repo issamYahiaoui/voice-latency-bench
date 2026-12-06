@@ -1,3 +1,10 @@
+## [0.5.1](https://github.com/issamYahiaoui/voice-latency-bench/compare/v0.5.0...v0.5.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* take the shared stylesheet with the violet accent ([3d99abd](https://github.com/issamYahiaoui/voice-latency-bench/commit/3d99abda009c8b212ee07c449fb6fb2add366235))
+
 # [0.5.0](https://github.com/issamYahiaoui/voice-latency-bench/compare/v0.4.0...v0.5.0) (2026-12-04)
 
 
