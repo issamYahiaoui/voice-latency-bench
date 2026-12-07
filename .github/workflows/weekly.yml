@@ -11,26 +11,47 @@ permissions:
 jobs:
   matrix:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        combination: [openai, deepgram-cartesia]
     env:
+      COMBINATION: ${{ matrix.combination }}
       VBENCH_OPENAI_API_KEY: ${{ secrets.VBENCH_OPENAI_API_KEY }}
       VBENCH_OPENAI_BASE_URL: ${{ vars.VBENCH_OPENAI_BASE_URL || 'https://api.openai.com/v1' }}
+      VBENCH_DEEPGRAM_API_KEY: ${{ secrets.VBENCH_DEEPGRAM_API_KEY }}
+      VBENCH_CARTESIA_API_KEY: ${{ secrets.VBENCH_CARTESIA_API_KEY }}
+      VBENCH_CARTESIA_VOICE_ID: ${{ vars.VBENCH_CARTESIA_VOICE_ID }}
     steps:
-      - name: Skip without provider secrets
-        if: env.VBENCH_OPENAI_API_KEY == ''
-        run: echo "::notice title=Weekly matrix skipped::VBENCH_OPENAI_API_KEY is not set."
+      - name: Check provider secrets
+        id: keys
+        run: |
+          missing=""
+          [ -n "$VBENCH_OPENAI_API_KEY" ] || missing="$missing VBENCH_OPENAI_API_KEY"
+          if [ "$COMBINATION" = "deepgram-cartesia" ]; then
+            [ -n "$VBENCH_DEEPGRAM_API_KEY" ] || missing="$missing VBENCH_DEEPGRAM_API_KEY"
+            [ -n "$VBENCH_CARTESIA_API_KEY" ] || missing="$missing VBENCH_CARTESIA_API_KEY"
+            [ -n "$VBENCH_CARTESIA_VOICE_ID" ] || missing="$missing VBENCH_CARTESIA_VOICE_ID"
+          fi
+          if [ -n "$missing" ]; then
+            echo "::notice title=$COMBINATION skipped::Not set:$missing"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v7
-        if: env.VBENCH_OPENAI_API_KEY != ''
+        if: steps.keys.outputs.run == 'true'
       - uses: astral-sh/setup-uv@v7
-        if: env.VBENCH_OPENAI_API_KEY != ''
-      - if: env.VBENCH_OPENAI_API_KEY != ''
+        if: steps.keys.outputs.run == 'true'
+      - if: steps.keys.outputs.run == 'true'
         run: |
           uv sync --all-extras --frozen
           uv run vbench corpus fetch
-          uv run vbench run --config bench/openai.yaml
-          uv run vbench report --input results/openai.json --output results/openai.md
-          cat results/openai.md >> "$GITHUB_STEP_SUMMARY"
+          uv run vbench run --config "bench/$COMBINATION.yaml"
+          uv run vbench report --input "results/$COMBINATION.json" --output "results/$COMBINATION.md"
+          cat "results/$COMBINATION.md" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
-        if: env.VBENCH_OPENAI_API_KEY != ''
+        if: steps.keys.outputs.run == 'true'
         with:
-          name: real-matrix-${{ github.run_id }}
-          path: results/openai.*
+          name: real-matrix-${{ matrix.combination }}-${{ github.run_id }}
+          path: results/${{ matrix.combination }}.*
