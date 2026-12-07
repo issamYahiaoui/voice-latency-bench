@@ -6,17 +6,29 @@ import os
 import platform
 import subprocess
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
+
+from pydantic import SecretStr
 
 from vbench.adapters.clock import MonotonicClock, VirtualClock
 from vbench.adapters.corpus_files import load_corpus, synthetic_corpus
 from vbench.adapters.harnesses.registry import harness_factory
 from vbench.adapters.providers.fake import FakeLLM, FakeStreamingSTT, FakeSTT, FakeTTS
 from vbench.application.instrumented import Providers
-from vbench.application.ports import Clock
+from vbench.application.ports import Clock, LanguageModel
 from vbench.application.results import RunMeta
 from vbench.application.run_bench import BenchPlan
-from vbench.config import BenchConfig, FakeProviders, OpenAIProviders, Settings
+from vbench.config import (
+    BenchConfig,
+    DeepgramCartesiaProviders,
+    FakeProviders,
+    OpenAIProviders,
+    Settings,
+)
 from vbench.domain.corpus import Utterance
+
+if TYPE_CHECKING:
+    from openai import AsyncOpenAI
 
 
 class MissingCredentialsError(Exception):
@@ -38,21 +50,56 @@ def build_providers(config: BenchConfig, settings: Settings, clock: Clock) -> Pr
                 tts=FakeTTS(clock, fake.tts_first_byte_ms, fake.tts_chunk_interval_ms),
             )
         case OpenAIProviders() as real:
-            if settings.openai_api_key is None:
-                raise MissingCredentialsError("set VBENCH_OPENAI_API_KEY to use openai providers")
-            from openai import AsyncOpenAI
-
             from vbench.adapters.providers.openai_compat import OpenAILLM, OpenAISTT, OpenAITTS
 
-            client = AsyncOpenAI(
-                api_key=settings.openai_api_key.get_secret_value(),
-                base_url=settings.openai_base_url,
-            )
+            client = _openai_client(settings)
             return Providers(
                 stt=OpenAISTT(client, real.stt_model),
                 llm=OpenAILLM(client, real.llm_model),
                 tts=OpenAITTS(client, real.tts_model, real.tts_voice),
             )
+        case DeepgramCartesiaProviders() as real:
+            return _deepgram_cartesia(real, settings)
+
+
+def _require(secret: SecretStr | None, variable: str, kind: str) -> str:
+    if secret is None:
+        raise MissingCredentialsError(f"set {variable} to use {kind} providers")
+    return secret.get_secret_value()
+
+
+def _openai_client(settings: Settings) -> AsyncOpenAI:
+    api_key = _require(settings.openai_api_key, "VBENCH_OPENAI_API_KEY", "openai")
+    from openai import AsyncOpenAI
+
+    return AsyncOpenAI(api_key=api_key, base_url=settings.openai_base_url)
+
+
+def _openai_llm(settings: Settings, model: str) -> LanguageModel:
+    from vbench.adapters.providers.openai_compat import OpenAILLM
+
+    return OpenAILLM(_openai_client(settings), model)
+
+
+def _deepgram_cartesia(real: DeepgramCartesiaProviders, settings: Settings) -> Providers:
+    kind = "deepgram-cartesia"
+    deepgram_key = _require(settings.deepgram_api_key, "VBENCH_DEEPGRAM_API_KEY", kind)
+    cartesia_key = _require(settings.cartesia_api_key, "VBENCH_CARTESIA_API_KEY", kind)
+    voice_id = real.tts_voice_id or settings.cartesia_voice_id
+    if not voice_id:
+        raise MissingCredentialsError(
+            f"set VBENCH_CARTESIA_VOICE_ID or providers.tts_voice_id to use {kind} providers"
+        )
+    from vbench.adapters.providers.cartesia import CartesiaTTS, cartesia_client
+    from vbench.adapters.providers.deepgram import DeepgramSTT, deepgram_client
+
+    return Providers(
+        stt=DeepgramSTT(deepgram_client(deepgram_key, settings.deepgram_base_url), real.stt_model),
+        llm=_openai_llm(settings, real.llm_model),
+        tts=CartesiaTTS(
+            cartesia_client(cartesia_key, settings.cartesia_base_url), real.tts_model, voice_id
+        ),
+    )
 
 
 def build_corpus(config: BenchConfig) -> list[Utterance]:

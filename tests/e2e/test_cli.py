@@ -5,6 +5,7 @@ import pytest
 from typer.testing import CliRunner
 
 from vbench.cli import app
+from vbench.config import BenchConfig
 
 CONFIG = """
 runs: 5
@@ -65,3 +66,25 @@ def test_real_providers_without_key_fail_cleanly(
     result = CliRunner().invoke(app, ["run", "--config", str(config)])
     assert result.exit_code == 2
     assert "VBENCH_OPENAI_API_KEY" in result.output
+
+
+REPO = Path(__file__).resolve().parents[2]
+
+
+@pytest.mark.parametrize(
+    "path", sorted((REPO / "bench").glob("*.yaml")) + sorted((REPO / "examples").glob("*.yaml"))
+)
+def test_shipped_configs_are_valid(path: Path) -> None:
+    BenchConfig.load(path)
+
+
+def test_deepgram_cartesia_without_keys_fails_cleanly(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for name in ("DEEPGRAM_API_KEY", "CARTESIA_API_KEY", "OPENAI_API_KEY", "CARTESIA_VOICE_ID"):
+        monkeypatch.delenv(f"VBENCH_{name}", raising=False)
+    monkeypatch.chdir(tmp_path)
+    config = REPO / "bench" / "deepgram-cartesia.yaml"
+    result = CliRunner().invoke(app, ["run", "--config", str(config)])
+    assert result.exit_code == 2
+    assert "VBENCH_DEEPGRAM_API_KEY" in result.output
