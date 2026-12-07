@@ -1,3 +1,11 @@
+# [0.6.0](https://github.com/issamYahiaoui/voice-latency-bench/compare/v0.5.1...v0.6.0) (2026-12-07)
+
+
+### Features
+
+* add Deepgram STT and Cartesia TTS adapters over HTTP ([c2f45c3](https://github.com/issamYahiaoui/voice-latency-bench/commit/c2f45c354b6dade507e96e6e50ffa49a30c7d0b2))
+* add the deepgram-cartesia provider combination ([d14d87c](https://github.com/issamYahiaoui/voice-latency-bench/commit/d14d87c1e9edfe3b7eac032c4725f53784bf5455))
+
 ## [0.5.1](https://github.com/issamYahiaoui/voice-latency-bench/compare/v0.5.0...v0.5.1) (2026-12-06)
 
 
