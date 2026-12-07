@@ -71,13 +71,17 @@ def to_mono_pcm16(data: bytes) -> tuple[bytes, int]:
     raise WavFormatError(f"format tag {tag}, {bits}-bit is not supported")
 
 
-def normalise_wav(data: bytes) -> bytes:
-    """WAV bytes in, mono 16-bit PCM WAV bytes out."""
-    pcm, rate = to_mono_pcm16(data)
+def wav_bytes(pcm: bytes, sample_rate: int) -> bytes:
+    """Mono 16-bit PCM in, the same audio as WAV bytes out."""
     buffer = io.BytesIO()
     with wave.open(buffer, "wb") as out:
         out.setnchannels(1)
         out.setsampwidth(2)
-        out.setframerate(rate)
+        out.setframerate(sample_rate)
         out.writeframes(pcm)
     return buffer.getvalue()
+
+
+def normalise_wav(data: bytes) -> bytes:
+    """WAV bytes in, mono 16-bit PCM WAV bytes out."""
+    return wav_bytes(*to_mono_pcm16(data))

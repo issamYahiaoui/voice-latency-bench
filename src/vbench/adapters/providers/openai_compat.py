@@ -2,26 +2,15 @@
 
 from __future__ import annotations
 
-import io
-import wave
 from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass
 
 from openai import AsyncOpenAI
 from openai.types.chat import ChatCompletionMessageParam
 
+from vbench.adapters.wav_convert import wav_bytes
 from vbench.application.ports import ChatMessage, Transcript
 from vbench.domain.corpus import Language
-
-
-def wav_bytes(pcm: bytes, sample_rate: int) -> bytes:
-    buffer = io.BytesIO()
-    with wave.open(buffer, "wb") as out:
-        out.setnchannels(1)
-        out.setsampwidth(2)
-        out.setframerate(sample_rate)
-        out.writeframes(pcm)
-    return buffer.getvalue()
 
 
 @dataclass(slots=True)
