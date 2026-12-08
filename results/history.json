@@ -372,6 +372,68 @@
           "overhead_p95_ms": 18.84036345000004
         }
       ]
+    },
+    {
+      "version": "0.7.0",
+      "commit": "40ab6fa",
+      "created_at": "2026-12-08T08:01:48.986546+00:00",
+      "runs": 30,
+      "stt_mode": "batch",
+      "providers": {
+        "stt": "fake-stt",
+        "llm": "fake-llm",
+        "tts": "fake-tts"
+      },
+      "points": [
+        {
+          "harness": "raw",
+          "language": "en",
+          "first_audio_p50_ms": 701.995496,
+          "first_audio_p95_ms": 702.03154125,
+          "overhead_p50_ms": null,
+          "overhead_p95_ms": null
+        },
+        {
+          "harness": "raw",
+          "language": "ar",
+          "first_audio_p50_ms": 702.025306,
+          "first_audio_p95_ms": 702.0747893,
+          "overhead_p50_ms": null,
+          "overhead_p95_ms": null
+        },
+        {
+          "harness": "pipecat",
+          "language": "en",
+          "first_audio_p50_ms": 703.8847165,
+          "first_audio_p95_ms": 704.77039355,
+          "overhead_p50_ms": 1.8892204999999649,
+          "overhead_p95_ms": 2.7388522999999623
+        },
+        {
+          "harness": "pipecat",
+          "language": "ar",
+          "first_audio_p50_ms": 703.8718355000001,
+          "first_audio_p95_ms": 704.40643875,
+          "overhead_p50_ms": 1.8465295000000879,
+          "overhead_p95_ms": 2.3316494499999862
+        },
+        {
+          "harness": "livekit",
+          "language": "en",
+          "first_audio_p50_ms": 716.68455,
+          "first_audio_p95_ms": 717.27183195,
+          "overhead_p50_ms": 14.689053999999942,
+          "overhead_p95_ms": 15.240290699999946
+        },
+        {
+          "harness": "livekit",
+          "language": "ar",
+          "first_audio_p50_ms": 716.621773,
+          "first_audio_p95_ms": 716.8308709,
+          "overhead_p50_ms": 14.596466999999961,
+          "overhead_p95_ms": 14.756081600000016
+        }
+      ]
     }
   ]
 }
