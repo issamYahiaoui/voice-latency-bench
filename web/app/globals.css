@@ -211,6 +211,84 @@
     white-space: nowrap;
   }
 
+  /* History chart: y ticks, the plot, direct labels at the line ends, release labels below. */
+  .history {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) 72px;
+    grid-template-rows: 200px 24px;
+    column-gap: 12px;
+    font: 400 12px/1 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .history-y,
+  .history-plot,
+  .history-labels,
+  .history-x {
+    position: relative;
+  }
+  .history-y span {
+    position: absolute;
+    right: 0;
+    transform: translateY(-50%);
+    color: var(--ink-meta);
+  }
+  .history-plot {
+    border-left: 1px solid var(--line-strong);
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .history-plot svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .history-grid {
+    position: absolute;
+    inset-inline: 0;
+    border-top: 1px solid var(--line-subtle);
+  }
+  .history-mark {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    transform: translate(-50%, -50%);
+    background: var(--page);
+    border: 2px solid currentColor;
+  }
+  .history-mark.dot {
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .history-mark.ring {
+    border-radius: 50%;
+  }
+  .history-labels span {
+    position: absolute;
+    left: 0;
+    transform: translateY(-50%);
+    font-family: var(--font-sans);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .history-x {
+    grid-column: 2;
+  }
+  .history-x span {
+    position: absolute;
+    top: 8px;
+    transform: translateX(-50%);
+    color: var(--ink-meta);
+    white-space: nowrap;
+  }
+
+  /* On a phone every other release keeps its label, counted back from the latest. */
+  @media (max-width: 640px) {
+    .history-x .minor {
+      display: none;
+    }
+  }
+
   /* Patterns for chart segments, so neighbours differ by more than lightness. */
   .seg-hatch {
     background-image: repeating-linear-gradient(135deg, var(--ink) 0 2px, transparent 2px 6px);

@@ -5,6 +5,7 @@ import { CodeBlock } from "@/components/blocks/code-block";
 import { JsonBlock } from "@/components/blocks/json-tree";
 import { ResultsView } from "@/components/results-view";
 import { Section } from "@/components/section";
+import { loadHistory } from "@/lib/history";
 import { publicFileExists } from "@/lib/public-assets";
 import { SAMPLE_RESULTS_PATH, loadResults } from "@/lib/results";
 
@@ -17,6 +18,7 @@ export default function Page() {
   const isSample = source === path.resolve(process.cwd(), SAMPLE_RESULTS_PATH);
   const hasVideo = publicFileExists("walkthrough.mp4");
   const hasGif = publicFileExists("demo.gif");
+  const { releases } = loadHistory();
   const { meta } = doc;
 
   return (
@@ -46,6 +48,7 @@ export default function Page() {
         overhead={doc.overhead}
         wer={doc.wer}
         bargeInAfterMs={meta.barge_in_after_ms}
+        releases={releases}
       />
 
       <Section

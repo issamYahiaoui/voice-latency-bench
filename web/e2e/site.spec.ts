@@ -96,3 +96,20 @@ test("the barge-in section shows the time to stop for every harness", async ({ p
   await expect(rows).toHaveCount(6);
   await expect(rows.first().locator("td.num").first()).toHaveText(/^\d+\.\d$/);
 });
+
+test("the history shows time to first audio per harness over releases", async ({ page }) => {
+  await page.goto("/");
+  const section = page.getByRole("region", { name: "Over releases" });
+  const charts = section.getByRole("img", { name: /p50 time to first audio in/ });
+  await expect(charts).toHaveCount(2);
+  await expect(charts.first()).toHaveAccessibleName(/in en over \d+ releases.*raw:.*pipecat:/);
+  const rows = section.locator("figure.block table.data tbody tr");
+  const all = await rows.count();
+  expect(all).toBeGreaterThan(6);
+  // The language filter applies to the history too.
+  await page.getByRole("radio", { name: "ar" }).click();
+  await expect(charts).toHaveCount(1);
+  await expect(charts.first()).toHaveAccessibleName(/in ar over/);
+  await expect(rows).toHaveCount(all / 2);
+  await expect(rows.first().locator("td").nth(3)).toHaveText("ar");
+});
