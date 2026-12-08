@@ -6,7 +6,7 @@ import { recordedRun } from "@/lib/playground";
 import { loadResults } from "@/lib/results";
 
 export const metadata: Metadata = {
-  title: "voice-latency-bench playground",
+  title: "Stopwatch playground",
   description:
     "Set STT, LLM and TTS delays and watch one voice turn per harness. Runs the vbench raw pipeline in your browser with Pyodide.",
 };

@@ -4,7 +4,7 @@ test("every page has the site header and is dark by default", async ({ page }) =
   for (const path of ["/", "/playground", "/no-such-page"]) {
     await page.goto(path);
     const header = page.getByRole("banner");
-    await expect(header.getByRole("link", { name: "voice-latency-bench" })).toBeVisible();
+    await expect(header.getByRole("link", { name: "Stopwatch" })).toBeVisible();
     await expect(header.getByRole("link", { name: "GitHub" })).toHaveAttribute(
       "href",
       /github\.com\/issamYahiaoui\/voice-latency-bench/,
@@ -47,7 +47,7 @@ test("the header reads brand, All projects, GitHub, then the theme switch", asyn
     .evaluateAll((nodes) =>
       nodes.map((n) => n.textContent?.trim() || n.getAttribute("aria-label")),
     );
-  expect(order).toEqual(["voice-latency-bench", "All projects", "GitHub", "Light theme"]);
+  expect(order).toEqual(["Stopwatch", "All projects", "GitHub", "Light theme"]);
 });
 
 test("results use the shared blocks: data tables, a JSON tree and code", async ({ page }) => {
