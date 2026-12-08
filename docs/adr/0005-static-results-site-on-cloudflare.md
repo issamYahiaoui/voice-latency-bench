@@ -16,4 +16,7 @@ a notice when the Cloudflare secrets are absent.
 
 ## Consequences
 
-The page shows the last released run only. Comparing runs over time is not supported yet.
+The page shows the last released run in full. Earlier releases are kept only as a summary
+in `results/history.json` (time to first audio and overhead per harness and language), which
+the release workflow appends to before the site is built; the page draws it as a line chart
+over releases. The raw samples of earlier runs stay in git history, not on the page.
