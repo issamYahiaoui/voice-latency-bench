@@ -10,6 +10,12 @@ import typer
 
 from vbench.adapters.corpus_files import CorpusAudioMissingError
 from vbench.adapters.telemetry import configure_telemetry, shutdown_telemetry
+from vbench.application.history import (
+    HistoryDocument,
+    InvalidVersionError,
+    append_release,
+    summarize,
+)
 from vbench.application.report import render_markdown
 from vbench.application.results import ResultsDocument, WerResult
 from vbench.application.run_bench import measure_wer, run_bench
@@ -77,6 +83,34 @@ def report(
     if output:
         output.write_text(markdown, encoding="utf-8")
     typer.echo(markdown, nl=False)
+
+
+@app.command()
+def history(
+    version: Annotated[str, typer.Option("--version", "-v", help="Release version, e.g. 0.7.0.")],
+    input: Annotated[Path, typer.Option("--input", "-i", exists=True, dir_okay=False)] = Path(
+        "results/latest.json"
+    ),
+    output: Annotated[Path, typer.Option("--output", "-o", dir_okay=False)] = Path(
+        "results/history.json"
+    ),
+) -> None:
+    """Append a summary of a results JSON file to the release history."""
+    doc = ResultsDocument.model_validate_json(input.read_text(encoding="utf-8"))
+    try:
+        summary = summarize(doc, version)
+    except InvalidVersionError as error:
+        typer.echo(f"error: {error}", err=True)
+        raise typer.Exit(2) from error
+    current = (
+        HistoryDocument.model_validate_json(output.read_text(encoding="utf-8"))
+        if output.exists()
+        else HistoryDocument()
+    )
+    updated = append_release(current, summary)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(updated.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    typer.echo(f"v{summary.version} added to {output} ({len(updated.releases)} releases)")
 
 
 corpus_app = typer.Typer(no_args_is_help=True, help="Corpus commands.")

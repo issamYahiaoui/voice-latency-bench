@@ -6,7 +6,7 @@ import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "voice-latency-bench results",
+  title: "Stopwatch · voice agent latency per harness",
   description:
     "Time to first audio per voice agent harness and language, p50 and p95, with harness overhead against a raw baseline.",
 };

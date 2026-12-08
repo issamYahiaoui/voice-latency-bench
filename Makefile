@@ -1,4 +1,4 @@
-.PHONY: dev install lint typecheck test test-e2e bench stats stats-check demo walkthrough playground web obs
+.PHONY: dev install lint typecheck test test-e2e bench history stats stats-check demo walkthrough playground web obs
 
 UV ?= uv
 
@@ -28,6 +28,10 @@ BENCH_OUT ?= results/latest
 bench:
 	$(UV) run vbench run --config bench/overhead.yaml --output $(BENCH_OUT).json
 	$(UV) run vbench report --input $(BENCH_OUT).json --output $(BENCH_OUT).md
+
+## Appends results/latest.json to results/history.json as release VERSION (e.g. 0.7.0).
+history:
+	$(UV) run vbench history --version $(VERSION) --input $(BENCH_OUT).json --output results/history.json
 
 ## Regenerates the "By the numbers" table in README.md from measured data.
 stats:

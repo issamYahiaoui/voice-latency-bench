@@ -64,6 +64,10 @@ jobs:
           node-version: 22
       - run: uv sync --all-extras --frozen
       - run: make bench
+      - name: Append this release to the results history
+        env:
+          VERSION: ${{ needs.release.outputs.version }}
+        run: make history VERSION="$VERSION"
       - run: make stats
       - name: Short demo (VHS)
         uses: charmbracelet/vhs-action@v2
@@ -90,6 +94,7 @@ jobs:
             assets/demo.gif
             docs/walkthrough.mp4
             results/latest.json
+            results/history.json
 
   deploy:
     name: Deploy to Cloudflare and smoke-test
@@ -125,7 +130,8 @@ jobs:
           python3 ../scripts/build_playground.py
           cp ../media/assets/demo.gif public/demo.gif
           cp ../media/docs/walkthrough.mp4 public/walkthrough.mp4
-          VBENCH_RESULTS=../media/results/latest.json pnpm build
+          VBENCH_RESULTS=../media/results/latest.json \
+          VBENCH_HISTORY=../media/results/history.json pnpm build
       - name: Deploy
         id: deploy
         if: env.HAS_CLOUDFLARE == 'true'

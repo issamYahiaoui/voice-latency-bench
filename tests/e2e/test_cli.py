@@ -88,3 +88,30 @@ def test_deepgram_cartesia_without_keys_fails_cleanly(
     result = CliRunner().invoke(app, ["run", "--config", str(config)])
     assert result.exit_code == 2
     assert "VBENCH_DEEPGRAM_API_KEY" in result.output
+
+
+def test_history_appends_each_release_once(tmp_path: Path) -> None:
+    config = tmp_path / "bench.yaml"
+    config.write_text(CONFIG)
+    runner = CliRunner()
+    results = tmp_path / "latest.json"
+    history = tmp_path / "out" / "history.json"
+    assert runner.invoke(app, ["run", "--config", str(config), "-o", str(results)]).exit_code == 0
+    for version in ("0.2.0", "v0.1.0", "0.2.0"):
+        args = ["history", "--version", version, "-i", str(results), "-o", str(history)]
+        result = runner.invoke(app, args)
+        assert result.exit_code == 0, result.output
+    doc = json.loads(history.read_text())
+    assert [r["version"] for r in doc["releases"]] == ["0.1.0", "0.2.0"]
+    assert {p["harness"] for p in doc["releases"][0]["points"]} == {"raw"}
+    assert "2 releases" in result.output
+
+
+def test_history_rejects_a_bad_version(tmp_path: Path) -> None:
+    results = REPO / "results" / "latest.json"
+    out = tmp_path / "history.json"
+    args = ["history", "--version", "next", "-i", str(results), "-o", str(out)]
+    result = CliRunner().invoke(app, args)
+    assert result.exit_code == 2
+    assert "not a release version" in result.output
+    assert not out.exists()

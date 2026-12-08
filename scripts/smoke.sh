@@ -19,6 +19,7 @@ check() {
 }
 check / "Time to first audio"
 check / "raw"
+check / "Over releases"
 check /playground "playground"
 check / "All projects"
 check /ink.css "data-theme"

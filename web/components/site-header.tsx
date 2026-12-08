@@ -10,7 +10,7 @@ export function SiteHeader() {
     <header className="top">
       <div className="wrap">
         <Link href="/" className="brand">
-          voice-latency-bench
+          Stopwatch
         </Link>
         <nav aria-label="Site">
           <a href={ALL_PROJECTS_URL} data-keep="">

@@ -5,6 +5,8 @@ import { useState } from "react";
 import { BreakdownBars } from "@/components/breakdown-bars";
 import { Choice } from "@/components/choice";
 import { GroupsTable } from "@/components/groups-table";
+import { HistoryChart } from "@/components/history-chart";
+import { HistoryTable } from "@/components/history-table";
 import { OverheadBars } from "@/components/overhead-bars";
 import { Section } from "@/components/section";
 import { StopTable } from "@/components/stop-table";
@@ -16,6 +18,7 @@ import {
   overheadScale,
   type LanguageFilter,
 } from "@/lib/latency";
+import type { ReleaseSummary } from "@/lib/history";
 import type { GroupResult, OverheadResult, WerResult } from "@/lib/results";
 
 export function ResultsView({
@@ -23,14 +26,22 @@ export function ResultsView({
   overhead,
   wer,
   bargeInAfterMs,
+  releases,
 }: {
   groups: GroupResult[];
   overhead: OverheadResult[];
   wer: WerResult[];
   bargeInAfterMs: number;
+  releases: ReleaseSummary[];
 }) {
   const [language, setLanguage] = useState<LanguageFilter>("all");
-  const languages = languagesOf([...groups, ...overhead, ...wer]);
+  const languages = languagesOf([
+    ...groups,
+    ...overhead,
+    ...wer,
+    ...releases.flatMap((r) => r.points),
+  ]);
+  const historyLanguages = language === "all" ? languages : [language];
   // Scales come from the unfiltered data so bars keep their length when the filter changes.
   const barScale = breakdownScale(groups);
   const overheadMax = overheadScale(overhead);
@@ -77,6 +88,26 @@ export function ResultsView({
       >
         <StopTable groups={filterByLanguage(groups, language)} />
       </Section>
+
+      {releases.length > 0 ? (
+        <Section
+          id="history"
+          title="Over releases"
+          description="p50 time to first audio for each release since the first, measured the same way on the same kind of runner."
+        >
+          <div className="stack">
+            {historyLanguages.map((l) => (
+              <HistoryChart key={l} releases={releases} language={l} />
+            ))}
+            <HistoryTable
+              releases={releases.map((r) => ({
+                ...r,
+                points: filterByLanguage(r.points, language),
+              }))}
+            />
+          </div>
+        </Section>
+      ) : null}
 
       {wer.length > 0 ? (
         <Section id="wer" title="Word error rate" description="Per STT provider and language.">

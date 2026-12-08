@@ -4,7 +4,7 @@ test("every page has the site header and is dark by default", async ({ page }) =
   for (const path of ["/", "/playground", "/no-such-page"]) {
     await page.goto(path);
     const header = page.getByRole("banner");
-    await expect(header.getByRole("link", { name: "voice-latency-bench" })).toBeVisible();
+    await expect(header.getByRole("link", { name: "Stopwatch" })).toBeVisible();
     await expect(header.getByRole("link", { name: "GitHub" })).toHaveAttribute(
       "href",
       /github\.com\/issamYahiaoui\/voice-latency-bench/,
@@ -47,7 +47,7 @@ test("the header reads brand, All projects, GitHub, then the theme switch", asyn
     .evaluateAll((nodes) =>
       nodes.map((n) => n.textContent?.trim() || n.getAttribute("aria-label")),
     );
-  expect(order).toEqual(["voice-latency-bench", "All projects", "GitHub", "Light theme"]);
+  expect(order).toEqual(["Stopwatch", "All projects", "GitHub", "Light theme"]);
 });
 
 test("results use the shared blocks: data tables, a JSON tree and code", async ({ page }) => {
@@ -95,4 +95,21 @@ test("the barge-in section shows the time to stop for every harness", async ({ p
   const rows = section.locator("figure.block table.data tbody tr");
   await expect(rows).toHaveCount(6);
   await expect(rows.first().locator("td.num").first()).toHaveText(/^\d+\.\d$/);
+});
+
+test("the history shows time to first audio per harness over releases", async ({ page }) => {
+  await page.goto("/");
+  const section = page.getByRole("region", { name: "Over releases" });
+  const charts = section.getByRole("img", { name: /p50 time to first audio in/ });
+  await expect(charts).toHaveCount(2);
+  await expect(charts.first()).toHaveAccessibleName(/in en over \d+ releases.*raw:.*pipecat:/);
+  const rows = section.locator("figure.block table.data tbody tr");
+  const all = await rows.count();
+  expect(all).toBeGreaterThan(6);
+  // The language filter applies to the history too.
+  await page.getByRole("radio", { name: "ar" }).click();
+  await expect(charts).toHaveCount(1);
+  await expect(charts.first()).toHaveAccessibleName(/in ar over/);
+  await expect(rows).toHaveCount(all / 2);
+  await expect(rows.first().locator("td").nth(3)).toHaveText("ar");
 });
