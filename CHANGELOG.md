@@ -1,3 +1,16 @@
+# [0.7.0](https://github.com/issamYahiaoui/voice-latency-bench/compare/v0.6.0...v0.7.0) (2026-12-08)
+
+
+### Bug Fixes
+
+* **web:** name the site Stopwatch in the header and page titles ([2341d19](https://github.com/issamYahiaoui/voice-latency-bench/commit/2341d192a447c95164b850b53b8f93cf7d984631))
+
+
+### Features
+
+* add vbench history to keep a summary of each release's results ([d5ec306](https://github.com/issamYahiaoui/voice-latency-bench/commit/d5ec3060fe14010d66a378c0ab126936c84f9195))
+* **web:** chart time to first audio per harness over releases ([5995ff3](https://github.com/issamYahiaoui/voice-latency-bench/commit/5995ff3a54cd4472a10a580bef3567d3b357852e))
+
 # [0.6.0](https://github.com/issamYahiaoui/voice-latency-bench/compare/v0.5.1...v0.6.0) (2026-12-07)
 
 
