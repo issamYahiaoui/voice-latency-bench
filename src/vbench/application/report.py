@@ -31,6 +31,30 @@ def _barge_in_after(doc: ResultsDocument) -> str:
     return f"{doc.meta.barge_in_after_ms:g} ms after its first audio"
 
 
+def _resources_section(doc: ResultsDocument) -> list[str]:
+    measured = [(g, g.resources) for g in doc.groups if g.resources]
+    if not measured:
+        return []
+    lines = [
+        "",
+        "## CPU and memory per turn",
+        "",
+        "CPU is user plus system time of the whole process during each measured turn "
+        "(`getrusage`), in ms. Peak RSS is the process memory high-water mark after the "
+        "group, in MiB; harnesses share one process and run in order, so it never falls. "
+        "Growth is how far the group's measured turns raised it.",
+        "",
+        "| Harness | Lang | CPU p50 | CPU p95 | Peak RSS | Growth |",
+        "|---|---|---:|---:|---:|---:|",
+    ]
+    lines += [
+        f"| {g.harness} | {g.language} | {_ms(r.cpu_ms.p50_ms)} | {_ms(r.cpu_ms.p95_ms)} "
+        f"| {r.peak_rss_mb:.1f} | {r.peak_rss_growth_mb:.1f} |"
+        for g, r in measured
+    ]
+    return lines
+
+
 def render_markdown(doc: ResultsDocument) -> str:
     meta = doc.meta
     lines = [
@@ -71,6 +95,7 @@ def render_markdown(doc: ResultsDocument) -> str:
             "On the virtual clock this includes fake provider waits of work still running "
             "beside the reply; time to stop is measured on the monotonic clock.",
         ]
+    lines += _resources_section(doc)
     if doc.overhead:
         lines += [
             "",

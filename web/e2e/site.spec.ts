@@ -97,6 +97,18 @@ test("the barge-in section shows the time to stop for every harness", async ({ p
   await expect(rows.first().locator("td.num").first()).toHaveText(/^\d+\.\d$/);
 });
 
+test("the CPU and memory section shows every harness", async ({ page }) => {
+  await page.goto("/");
+  const section = page.getByRole("region", { name: "CPU and memory" });
+  await expect(section).toContainText("getrusage");
+  const rows = section.locator("figure.block table.data tbody tr");
+  await expect(rows).toHaveCount(6);
+  await expect(rows.first().locator("td.num")).toHaveCount(4);
+  await expect(rows.first().locator("td.num").first()).toHaveText(/^\d+\.\d$/);
+  await page.getByRole("radio", { name: "ar" }).click();
+  await expect(rows).toHaveCount(3);
+});
+
 test("the history shows time to first audio per harness over releases", async ({ page }) => {
   await page.goto("/");
   const section = page.getByRole("region", { name: "Over releases" });

@@ -34,6 +34,17 @@ class TurnSample(_Model):
     first_audio_ms: float
     barge_in_ms: float
     stop_audio_ms: float
+    # Absent or null when the run did not measure resources (virtual clock, or no getrusage).
+    cpu_ms: float | None = None
+    peak_rss_mb: float | None = None
+
+
+class ResourceStats(_Model):
+    """CPU time per turn, and the process memory high-water mark, for one group."""
+
+    cpu_ms: StageStats
+    peak_rss_mb: float
+    peak_rss_growth_mb: float
 
 
 class GroupResult(_Model):
@@ -42,6 +53,7 @@ class GroupResult(_Model):
     stages: dict[str, StageStats]
     glue: StageStats
     stop: StageStats
+    resources: ResourceStats | None = None
 
 
 class OverheadResult(_Model):
@@ -66,6 +78,7 @@ class RunMeta(_Model):
     clock: str
     stt_mode: Literal["batch", "streaming"] = "batch"
     barge_in_after_ms: float
+    resources: Literal["getrusage", "off"] = "off"
     runs: int
     warmup: int
     providers: dict[str, str]

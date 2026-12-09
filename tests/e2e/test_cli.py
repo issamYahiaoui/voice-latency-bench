@@ -31,6 +31,9 @@ def test_fake_run_is_identical_twice_and_reports(tmp_path: Path) -> None:
     doc = json.loads(outputs[0])
     assert doc["schema_version"] == "2"
     assert {g["language"] for g in doc["groups"]} == {"en", "ar"}
+    # CPU and memory vary from run to run, so a deterministic run does not measure them.
+    assert doc["meta"]["resources"] == "off"
+    assert all(g["resources"] is None for g in doc["groups"])
 
     report = runner.invoke(app, ["report", "--input", str(tmp_path / "a.json")])
     assert report.exit_code == 0
@@ -54,6 +57,31 @@ def test_streaming_run_is_identical_twice_and_reports_its_mode(tmp_path: Path) -
     assert all(s["stt_final_ms"] == 200 for s in doc["samples"])
     assert all(s["stt_first_partial_ms"] < 0 for s in doc["samples"])
     assert "Streaming STT" in result.output
+
+
+def test_monotonic_run_reports_cpu_and_memory_for_every_harness(tmp_path: Path) -> None:
+    config = tmp_path / "bench.yaml"
+    config.write_text(
+        "runs: 3\nwarmup: 1\nclock: monotonic\nharnesses: [raw, pipecat, livekit]\n"
+        "barge_in_after_ms: 0\ncorpus: {kind: synthetic, per_language: 2, duration_ms: 20}\n"
+        "providers: {kind: fake, stt_first_partial_ms: 0, stt_final_ms: 1, llm_first_token_ms: 1, "
+        "llm_token_interval_ms: 0, tts_first_byte_ms: 1, tts_chunk_interval_ms: 0}\n"
+    )
+    out = tmp_path / "r.json"
+    result = CliRunner().invoke(app, ["run", "--config", str(config), "--output", str(out)])
+    assert result.exit_code == 0, result.output
+    doc = json.loads(out.read_text())
+    assert doc["meta"]["resources"] == "getrusage"
+    for group in doc["groups"]:
+        resources = group["resources"]
+        assert resources["cpu_ms"]["n"] == 3
+        assert resources["cpu_ms"]["p50_ms"] >= 0
+        assert resources["peak_rss_mb"] > 0
+        assert resources["peak_rss_growth_mb"] >= 0
+    assert all(s["cpu_ms"] is not None and s["peak_rss_mb"] > 0 for s in doc["samples"])
+    assert "## CPU and memory per turn" in result.output
+    for harness in ("raw", "pipecat", "livekit"):
+        assert f"| {harness} | en |" in result.output
 
 
 def test_real_providers_without_key_fail_cleanly(

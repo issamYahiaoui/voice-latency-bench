@@ -32,6 +32,16 @@ export const TurnSampleSchema = z.strictObject({
   first_audio_ms: z.number(),
   barge_in_ms: z.number(),
   stop_audio_ms: z.number(),
+  // Null, or absent in older documents, when the run did not measure resources.
+  cpu_ms: z.number().nullable().default(null),
+  peak_rss_mb: z.number().nullable().default(null),
+});
+
+/** CPU time per turn, and the process memory high-water mark, for one group. */
+export const ResourceStatsSchema = z.strictObject({
+  cpu_ms: StageStatsSchema,
+  peak_rss_mb: z.number(),
+  peak_rss_growth_mb: z.number(),
 });
 
 export const GroupResultSchema = z.strictObject({
@@ -41,6 +51,7 @@ export const GroupResultSchema = z.strictObject({
   glue: StageStatsSchema,
   /** Time to stop the reply's audio after the user talks over it. */
   stop: StageStatsSchema,
+  resources: ResourceStatsSchema.nullable().default(null),
 });
 
 export const OverheadResultSchema = z.strictObject({
@@ -66,6 +77,7 @@ export const RunMetaSchema = z.strictObject({
   // Absent in documents written before streaming STT; Pydantic defaults it the same way.
   stt_mode: z.enum(["batch", "streaming"]).default("batch"),
   barge_in_after_ms: z.number(),
+  resources: z.enum(["getrusage", "off"]).default("off"),
   runs: z.int(),
   warmup: z.int(),
   providers: z.record(z.string(), z.string()),
@@ -84,6 +96,7 @@ export const ResultsDocumentSchema = z.strictObject({
 
 export type StageStats = z.infer<typeof StageStatsSchema>;
 export type TurnSample = z.infer<typeof TurnSampleSchema>;
+export type ResourceStats = z.infer<typeof ResourceStatsSchema>;
 export type GroupResult = z.infer<typeof GroupResultSchema>;
 export type OverheadResult = z.infer<typeof OverheadResultSchema>;
 export type WerResult = z.infer<typeof WerResultSchema>;

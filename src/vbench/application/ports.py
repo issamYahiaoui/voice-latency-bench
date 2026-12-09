@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Literal, Protocol, runtime_checkable
 
 from vbench.domain.corpus import Language, Utterance
+from vbench.domain.resources import ResourceUsage
 from vbench.domain.timings import TurnTimings
 
 
@@ -71,6 +72,14 @@ class TextToSpeech(Protocol):
     def synthesize(self, text: str, language: Language) -> AsyncIterator[bytes]:
         """Stream mono 16-bit PCM at `sample_rate`."""
         ...
+
+
+class ResourceMeter(Protocol):
+    """Reads the CPU time and peak memory of this process. Adapter: `getrusage`."""
+
+    name: str
+
+    def sample(self) -> ResourceUsage: ...
 
 
 class VoicePipeline(Protocol):

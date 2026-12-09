@@ -41,6 +41,8 @@ function sample(harness: string, language: string, shift: number, run = 0): Turn
     first_audio_ms: 700 + shift,
     barge_in_ms: 800 + shift,
     stop_audio_ms: 801 + shift,
+    cpu_ms: null,
+    peak_rss_mb: null,
   };
 }
 
@@ -55,6 +57,7 @@ function doc(samples: TurnSample[], meta: Partial<ResultsDocument["meta"]> = {})
       clock: "monotonic",
       stt_mode: "batch",
       barge_in_after_ms: 100,
+      resources: "off",
       runs: 3,
       warmup: 1,
       providers: { stt: "fake-stt", llm: "fake-llm", tts: "fake-tts" },

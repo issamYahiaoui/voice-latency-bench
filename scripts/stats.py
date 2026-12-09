@@ -177,6 +177,19 @@ def render(stats: dict[str, Any], bench: dict[str, Any]) -> str:
                 f"{stop['n']} runs",
             )
         )
+    for group in bench["groups"]:
+        if not (res := group.get("resources")):
+            continue
+        cpu = res["cpu_ms"]
+        rows.append(
+            (
+                f"CPU and peak memory per turn, {group['harness']} ({group['language']})",
+                f"CPU p50 {cpu['p50_ms']:.1f} ms, p95 {cpu['p95_ms']:.1f} ms; "
+                f"peak RSS {res['peak_rss_mb']:.0f} MiB",
+                f"`make bench`, `getrusage` around each of {cpu['n']} turns; "
+                "peak is the process high-water mark, harnesses run in order",
+            )
+        )
     for w in bench["wer"]:
         rows.append(
             (
