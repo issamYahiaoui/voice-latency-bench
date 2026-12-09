@@ -1,15 +1,15 @@
 ## Time to first audio (ms, p50 / p95)
 
-30 measured turns per row after 5 warm-up turns; clock `monotonic`; commit `8c10273`; Linux x86_64, 4 CPUs; 2026-12-09T07:45:21.424639+00:00.
+30 measured turns per row after 5 warm-up turns; clock `monotonic`; commit `f7ceec5`; Linux x86_64, 4 CPUs; 2026-12-09T08:02:16.527643+00:00.
 
 | Harness | Lang | STT partial | STT final | LLM 1st token | TTS 1st byte | First audio | Glue |
 |---|---|---:|---:|---:|---:|---:|---:|
-| raw | en | 100.4 / 100.5 | 200.7 / 201.0 | 501.5 / 501.8 | 703.1 / 703.6 | 703.1 / 703.6 | 51.4 / 51.7 |
-| raw | ar | 100.4 / 101.1 | 200.8 / 202.2 | 501.5 / 503.0 | 703.4 / 704.8 | 703.4 / 704.8 | 51.4 / 52.0 |
-| pipecat | en | 101.0 / 101.3 | 201.7 / 202.1 | 503.3 / 503.9 | 706.7 / 709.0 | 707.0 / 709.3 | 53.5 / 55.3 |
-| pipecat | ar | 101.0 / 101.3 | 201.7 / 202.1 | 503.4 / 503.9 | 706.8 / 709.9 | 707.1 / 710.1 | 53.5 / 54.3 |
-| livekit | en | 100.6 / 100.9 | 201.3 / 201.5 | 504.6 / 506.2 | 720.0 / 722.6 | 720.6 / 723.1 | 67.5 / 70.0 |
-| livekit | ar | 100.6 / 100.9 | 201.3 / 201.6 | 504.7 / 506.8 | 720.1 / 723.0 | 720.6 / 723.4 | 67.5 / 70.1 |
+| raw | en | 100.2 / 100.2 | 200.3 / 200.4 | 500.8 / 500.9 | 701.5 / 701.7 | 701.5 / 701.7 | 50.6 / 50.6 |
+| raw | ar | 100.2 / 100.2 | 200.3 / 200.4 | 500.8 / 500.9 | 701.5 / 701.7 | 701.5 / 701.7 | 50.6 / 50.6 |
+| pipecat | en | 100.5 / 100.5 | 200.7 / 200.9 | 501.5 / 502.0 | 703.4 / 704.0 | 703.6 / 704.1 | 51.4 / 51.6 |
+| pipecat | ar | 100.5 / 100.5 | 200.8 / 201.0 | 501.8 / 502.0 | 703.7 / 704.1 | 703.8 / 704.3 | 51.5 / 51.9 |
+| livekit | en | 100.3 / 100.4 | 200.6 / 200.7 | 502.5 / 503.1 | 714.9 / 716.0 | 715.1 / 716.2 | 63.4 / 63.8 |
+| livekit | ar | 100.3 / 100.4 | 200.6 / 200.8 | 502.7 / 503.9 | 715.1 / 716.7 | 715.3 / 716.9 | 63.6 / 65.1 |
 
 ## Time to stop audio after a barge-in (ms)
 
@@ -17,12 +17,12 @@ The user talks over each reply 100 ms after its first audio; this is the time fr
 
 | Harness | Lang | p50 | p95 |
 |---|---|---:|---:|
-| raw | en | 0.1 | 0.2 |
-| raw | ar | 0.1 | 0.1 |
-| pipecat | en | 1.2 | 1.5 |
-| pipecat | ar | 1.1 | 1.4 |
-| livekit | en | 0.3 | 0.4 |
-| livekit | ar | 0.3 | 0.4 |
+| raw | en | 0.0 | 0.1 |
+| raw | ar | 0.0 | 0.1 |
+| pipecat | en | 0.6 | 0.7 |
+| pipecat | ar | 0.6 | 0.8 |
+| livekit | en | 0.1 | 0.1 |
+| livekit | ar | 0.1 | 0.2 |
 
 ## CPU and memory per turn
 
@@ -30,18 +30,18 @@ CPU is user plus system time of the whole process during each measured turn (`ge
 
 | Harness | Lang | CPU p50 | CPU p95 | Peak RSS | Growth |
 |---|---|---:|---:|---:|---:|
-| raw | en | 2.9 | 3.3 | 46.0 | 0.0 |
-| raw | ar | 2.8 | 3.2 | 46.0 | 0.0 |
-| pipecat | en | 13.2 | 15.1 | 104.5 | 0.0 |
-| pipecat | ar | 12.9 | 15.2 | 104.5 | 0.0 |
-| livekit | en | 15.8 | 17.6 | 154.1 | 1.9 |
-| livekit | ar | 15.8 | 17.9 | 155.5 | 1.2 |
+| raw | en | 0.9 | 1.0 | 124.7 | 0.0 |
+| raw | ar | 0.9 | 1.1 | 124.7 | 0.0 |
+| pipecat | en | 5.5 | 6.3 | 124.7 | 0.0 |
+| pipecat | ar | 5.9 | 7.0 | 124.7 | 0.0 |
+| livekit | en | 6.8 | 7.8 | 172.8 | 1.2 |
+| livekit | ar | 7.2 | 9.2 | 174.1 | 1.1 |
 
 ## Harness overhead against the raw baseline (ms)
 
 | Harness | Lang | p50 | p95 |
 |---|---|---:|---:|
-| livekit | ar | +17.3 | +18.6 |
-| livekit | en | +17.4 | +19.5 |
-| pipecat | ar | +3.8 | +5.3 |
-| pipecat | en | +3.9 | +5.7 |
+| livekit | ar | +13.8 | +15.2 |
+| livekit | en | +13.6 | +14.5 |
+| pipecat | ar | +2.3 | +2.6 |
+| pipecat | en | +2.1 | +2.4 |
