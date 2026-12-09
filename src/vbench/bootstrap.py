@@ -14,8 +14,9 @@ from vbench.adapters.clock import MonotonicClock, VirtualClock
 from vbench.adapters.corpus_files import load_corpus, synthetic_corpus
 from vbench.adapters.harnesses.registry import harness_factory
 from vbench.adapters.providers.fake import FakeLLM, FakeStreamingSTT, FakeSTT, FakeTTS
+from vbench.adapters.resources import rusage_meter_or_none
 from vbench.application.instrumented import Providers
-from vbench.application.ports import Clock, LanguageModel
+from vbench.application.ports import Clock, LanguageModel, ResourceMeter
 from vbench.application.results import RunMeta
 from vbench.application.run_bench import BenchPlan
 from vbench.config import (
@@ -37,6 +38,11 @@ class MissingCredentialsError(Exception):
 
 def build_clock(config: BenchConfig) -> Clock:
     return VirtualClock() if config.clock == "virtual" else MonotonicClock()
+
+
+def build_meter(config: BenchConfig) -> ResourceMeter | None:
+    """CPU and memory readings vary from run to run, so a virtual-clock run takes none."""
+    return None if config.clock == "virtual" else rusage_meter_or_none()
 
 
 def build_providers(config: BenchConfig, settings: Settings, clock: Clock) -> Providers:
@@ -110,7 +116,12 @@ def build_corpus(config: BenchConfig) -> list[Utterance]:
     )
 
 
-def build_plan(config: BenchConfig, providers: Providers, clock: Clock) -> BenchPlan:
+def build_plan(
+    config: BenchConfig,
+    providers: Providers,
+    clock: Clock,
+    meter: ResourceMeter | None = None,
+) -> BenchPlan:
     return BenchPlan(
         harnesses=[
             (h, harness_factory(h, providers, clock, config.barge_in_after_ms))
@@ -120,6 +131,7 @@ def build_plan(config: BenchConfig, providers: Providers, clock: Clock) -> Bench
         languages=list(config.languages),
         runs=config.runs,
         warmup=config.warmup,
+        meter=meter,
     )
 
 
@@ -135,7 +147,12 @@ def _commit() -> str:
     return out.stdout.strip()
 
 
-def build_meta(config: BenchConfig, providers: Providers, deterministic: bool) -> RunMeta:
+def build_meta(
+    config: BenchConfig,
+    providers: Providers,
+    deterministic: bool,
+    meter: ResourceMeter | None = None,
+) -> RunMeta:
     """Run metadata. `deterministic` pins the fields that vary between machines and runs."""
     return RunMeta(
         created_at="1970-01-01T00:00:00Z" if deterministic else datetime.now(UTC).isoformat(),
@@ -147,6 +164,7 @@ def build_meta(config: BenchConfig, providers: Providers, deterministic: bool) -
         clock=config.clock,
         stt_mode=config.stt_mode,
         barge_in_after_ms=config.barge_in_after_ms,
+        resources="getrusage" if meter else "off",
         runs=config.runs,
         warmup=config.warmup,
         providers={"stt": providers.stt.name, "llm": providers.llm.name, "tts": providers.tts.name},

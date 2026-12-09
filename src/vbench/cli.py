@@ -23,6 +23,7 @@ from vbench.bootstrap import (
     MissingCredentialsError,
     build_clock,
     build_meta,
+    build_meter,
     build_plan,
     build_providers,
 )
@@ -40,13 +41,14 @@ def run(
     bench = BenchConfig.load(config)
     settings = Settings()
     clock = build_clock(bench)
+    meter = build_meter(bench)
     try:
         providers = build_providers(bench, settings, clock)
     except MissingCredentialsError as error:
         typer.echo(f"error: {error}", err=True)
         raise typer.Exit(2) from error
     try:
-        plan = build_plan(bench, providers, clock)
+        plan = build_plan(bench, providers, clock, meter)
     except CorpusAudioMissingError as error:
         typer.echo(f"error: {error}", err=True)
         raise typer.Exit(2) from error
@@ -56,7 +58,7 @@ def run(
         wer: list[WerResult] = []
         if bench.corpus.kind == "file" and not isinstance(bench.providers, FakeProviders):
             wer = await measure_wer(providers.stt, plan.corpus, plan.languages)
-        meta = build_meta(bench, providers, deterministic=bench.clock == "virtual")
+        meta = build_meta(bench, providers, bench.clock == "virtual", meter)
         return await run_bench(plan, meta, wer, observer)
 
     try:

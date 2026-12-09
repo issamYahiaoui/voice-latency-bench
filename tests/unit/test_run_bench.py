@@ -9,6 +9,7 @@ from vbench.application.report import render_markdown
 from vbench.application.results import RunMeta
 from vbench.application.run_bench import BenchPlan, measure_wer, run_bench
 from vbench.domain.corpus import AudioClip, Language, Utterance
+from vbench.domain.resources import ResourceUsage
 
 META = RunMeta(
     created_at="t",
@@ -23,7 +24,22 @@ META = RunMeta(
 )
 
 
-def _plan() -> BenchPlan:
+class StepMeter:
+    """Each reading is 2 ms of CPU and 1 MiB of peak memory after the one before."""
+
+    name = "step"
+
+    def __init__(self) -> None:
+        self.readings = 0
+
+    def sample(self) -> ResourceUsage:
+        self.readings += 1
+        return ResourceUsage(
+            cpu_ns=self.readings * 2_000_000, peak_rss_bytes=(100 + self.readings) * 1024 * 1024
+        )
+
+
+def _plan(meter: StepMeter | None = None) -> BenchPlan:
     clock = VirtualClock()
     providers = Providers(stt=FakeSTT(clock), llm=FakeLLM(clock), tts=FakeTTS(clock))
     corpus = [Utterance(f"{lang}-0", lang, "", AudioClip.silence(100)) for lang in Language]
@@ -37,6 +53,7 @@ def _plan() -> BenchPlan:
         languages=list(Language),
         runs=4,
         warmup=1,
+        meter=meter,
     )
 
 
@@ -56,6 +73,30 @@ async def test_run_bench_summarises_groups_and_overhead() -> None:
     report = render_markdown(doc)
     assert "| slow | en |" in report
     assert "+40.0" in report
+
+
+async def test_without_a_meter_no_resources_are_reported() -> None:
+    doc = await run_bench(_plan(), META, wer=[])
+    assert all(g.resources is None for g in doc.groups)
+    assert all(s.cpu_ms is None and s.peak_rss_mb is None for s in doc.samples)
+    assert "CPU and memory" not in render_markdown(doc)
+
+
+async def test_cpu_and_peak_memory_per_turn_and_per_group() -> None:
+    doc = await run_bench(_plan(StepMeter()), META, wer=[])
+    # Readings are taken right before and right after each measured turn, never in warm-up.
+    assert {s.cpu_ms for s in doc.samples} == {2.0}
+    assert [s.peak_rss_mb for s in doc.samples[:4]] == [102.0, 104.0, 106.0, 108.0]
+    first = doc.groups[0].resources
+    assert first is not None
+    assert (first.cpu_ms.n, first.cpu_ms.p50_ms, first.cpu_ms.p95_ms) == (4, 2.0, 2.0)
+    assert (first.peak_rss_mb, first.peak_rss_growth_mb) == (108.0, 7.0)
+    last = doc.groups[-1].resources
+    assert last is not None
+    assert last.peak_rss_mb == 132.0
+    report = render_markdown(doc)
+    assert "## CPU and memory per turn" in report
+    assert "| slow | ar | 2.0 | 2.0 | 132.0 | 7.0 |" in report
 
 
 class EchoSTT:
