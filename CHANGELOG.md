@@ -1,3 +1,12 @@
+# [0.8.0](https://github.com/issamYahiaoui/voice-latency-bench/compare/v0.7.0...v0.8.0) (2026-12-09)
+
+
+### Features
+
+* add a resource meter port with a getrusage adapter ([6ca9caa](https://github.com/issamYahiaoui/voice-latency-bench/commit/6ca9caaad639c17f5233d8311b4a59ec2322f291))
+* report CPU time and peak memory per turn for each harness ([8c10273](https://github.com/issamYahiaoui/voice-latency-bench/commit/8c10273ba34fdf923811b4d910798092ba244363)), closes [hi#water](https://github.com/hi/issues/water)
+* **web:** show CPU and memory per harness on the results page ([3793d83](https://github.com/issamYahiaoui/voice-latency-bench/commit/3793d83310a18182bd741df7cc879491205b2508))
+
 # [0.7.0](https://github.com/issamYahiaoui/voice-latency-bench/compare/v0.6.0...v0.7.0) (2026-12-08)
 
 
