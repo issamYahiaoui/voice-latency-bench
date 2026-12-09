@@ -33,6 +33,35 @@ describe("ResultsDocumentSchema", () => {
     expect(() => parseResults(doc)).toThrowError(/stt_mode/);
   });
 
+  it("treats resources as not measured in documents written before them", () => {
+    const doc = parseResults(sample());
+    expect(doc.meta.resources).toBe("off");
+    expect(doc.groups[0]?.resources).toBeNull();
+    expect(doc.samples[0]?.cpu_ms).toBeNull();
+    expect(doc.samples[0]?.peak_rss_mb).toBeNull();
+  });
+
+  it("accepts CPU and memory per group and per turn", () => {
+    const doc = sample() as {
+      meta: Record<string, unknown>;
+      groups: Record<string, unknown>[];
+      samples: Record<string, unknown>[];
+    };
+    doc.meta.resources = "getrusage";
+    doc.groups[0]!.resources = {
+      cpu_ms: { n: 30, p50_ms: 1.2, p95_ms: 2.5, mean_ms: 1.4 },
+      peak_rss_mb: 180.5,
+      peak_rss_growth_mb: 0.25,
+    };
+    doc.samples[0]!.cpu_ms = 1.1;
+    doc.samples[0]!.peak_rss_mb = 180.5;
+    const parsed = parseResults(doc);
+    expect(parsed.groups[0]?.resources?.cpu_ms.p95_ms).toBe(2.5);
+    expect(parsed.samples[0]?.cpu_ms).toBe(1.1);
+    doc.meta.resources = "psutil";
+    expect(() => parseResults(doc)).toThrowError(/resources/);
+  });
+
   it("accepts overhead and wer rows", () => {
     const doc = {
       ...sample(),

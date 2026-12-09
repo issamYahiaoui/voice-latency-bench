@@ -8,6 +8,7 @@ import { GroupsTable } from "@/components/groups-table";
 import { HistoryChart } from "@/components/history-chart";
 import { HistoryTable } from "@/components/history-table";
 import { OverheadBars } from "@/components/overhead-bars";
+import { ResourceTable } from "@/components/resource-table";
 import { Section } from "@/components/section";
 import { StopTable } from "@/components/stop-table";
 import { WerTable } from "@/components/wer-table";
@@ -88,6 +89,16 @@ export function ResultsView({
       >
         <StopTable groups={filterByLanguage(groups, language)} />
       </Section>
+
+      {groups.some((g) => g.resources) ? (
+        <Section
+          id="resources"
+          title="CPU and memory"
+          description="What each turn costs the machine, measured with getrusage. All harnesses share one process and run in order, so peak memory only rises; growth is what each group added."
+        >
+          <ResourceTable groups={filterByLanguage(groups, language)} />
+        </Section>
+      ) : null}
 
       {releases.length > 0 ? (
         <Section

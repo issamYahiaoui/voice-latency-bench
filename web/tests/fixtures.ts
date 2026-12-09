@@ -20,6 +20,7 @@ export function group(
     },
     glue: stat(glue),
     stop: stat(1, 2),
+    resources: null,
   };
 }
 
