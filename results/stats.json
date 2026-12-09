@@ -2,17 +2,17 @@
   "size": {
     "source": {
       "CSS": 299,
-      "Python": 2842,
-      "TSX": 1613,
-      "TypeScript": 668
+      "Python": 2999,
+      "TSX": 1656,
+      "TypeScript": 678
     },
     "tests": {
-      "Python": 1358,
-      "TypeScript (web)": 499
+      "Python": 1465,
+      "TypeScript (web)": 529
     }
   },
   "tests": {
-    "count": 128,
+    "count": 139,
     "line_coverage_pct": 95,
     "wall_s": 40.1
   },
