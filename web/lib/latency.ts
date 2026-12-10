@@ -157,3 +157,64 @@ export function breakdownScale(groups: readonly GroupResult[]): number {
     return segments ? Math.max(max, segmentsTotal(segments)) : max;
   }, 0);
 }
+
+/** Concurrency levels present in the data, ascending. */
+export function concurrencyLevels(items: readonly { concurrency: number }[]): number[] {
+  return [...new Set(items.map((i) => i.concurrency))].sort((a, b) => a - b);
+}
+
+/** The lowest level: the one the per-stage sections describe. 1 when there is no data. */
+export function baseLevel(items: readonly { concurrency: number }[]): number {
+  return concurrencyLevels(items)[0] ?? 1;
+}
+
+export function atLevel<T extends { concurrency: number }>(
+  items: readonly T[],
+  level: number,
+): T[] {
+  return items.filter((i) => i.concurrency === level);
+}
+
+/** One row of the concurrency sweep: time to first audio and overhead at one level. */
+export interface SweepRow {
+  harness: string;
+  language: string;
+  concurrency: number;
+  turns: number;
+  p50_ms: number;
+  p95_ms: number;
+  /** Null for the raw baseline, which overhead is measured against. */
+  overhead: { p50_ms: number; p95_ms: number } | null;
+}
+
+/** Every group with time to first audio, by harness, then language, then level. */
+export function sweepRows(
+  groups: readonly GroupResult[],
+  overhead: readonly OverheadResult[],
+): SweepRow[] {
+  const key = (h: string, l: string, c: number) => `${h}\u0000${l}\u0000${c}`;
+  const extra = new Map(overhead.map((o) => [key(o.harness, o.language, o.concurrency), o]));
+  return groups
+    .flatMap((g) => {
+      const first = g.stages.first_audio;
+      if (!first) return [];
+      const o = extra.get(key(g.harness, g.language, g.concurrency));
+      return [
+        {
+          harness: g.harness,
+          language: g.language,
+          concurrency: g.concurrency,
+          turns: first.n,
+          p50_ms: first.p50_ms,
+          p95_ms: first.p95_ms,
+          overhead: o ? { p50_ms: o.p50_ms, p95_ms: o.p95_ms } : null,
+        },
+      ];
+    })
+    .sort(
+      (a, b) =>
+        a.harness.localeCompare(b.harness) ||
+        a.language.localeCompare(b.language) ||
+        a.concurrency - b.concurrency,
+    );
+}

@@ -38,8 +38,14 @@ class OtelTurnObserver:
     glue_ms: Histogram
     stop_ms: Histogram
 
-    def on_turn(self, harness: str, language: str, timings: TurnTimings) -> None:
-        base = {"harness": harness, "language": language}
+    def on_turn(
+        self, harness: str, language: str, timings: TurnTimings, concurrency: int = 1
+    ) -> None:
+        base: dict[str, str | int] = {
+            "harness": harness,
+            "language": language,
+            "concurrency": concurrency,
+        }
         for stage in REPORTED_STAGES:
             self.stage_ms.record(timings.stage_ms(stage), {**base, "stage": stage.value})
         self.glue_ms.record(timings.glue_ms, base)

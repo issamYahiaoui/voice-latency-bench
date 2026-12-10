@@ -9,6 +9,7 @@
  */
 import { z } from "zod";
 
+import { atLevel, baseLevel } from "@/lib/latency";
 import type { ResultsDocument, TurnSample } from "@/lib/results";
 
 export const MAX_DELAY_MS = 10_000;
@@ -159,17 +160,19 @@ const HARNESS_ORDER = ["raw", "pipecat", "livekit"];
 
 /**
  * The recorded run the playground can use: fake providers, batch STT, monotonic clock.
- * Anything else (real providers, streaming STT, virtual time) returns null.
+ * Anything else (real providers, streaming STT, virtual time) returns null. A playground turn is
+ * one call, so only the lowest concurrency level is used.
  */
 export function recordedRun(doc: ResultsDocument): RecordedRun | null {
   const { meta } = doc;
   const fakes = Object.values(meta.providers).every((name) => name.startsWith("fake-"));
   if (!fakes || meta.stt_mode !== "batch" || meta.clock !== "monotonic") return null;
-  const keys = [...new Set(doc.samples.map((s) => `${s.harness}\u0000${s.language}`))];
+  const turns = atLevel(doc.samples, baseLevel(doc.samples));
+  const keys = [...new Set(turns.map((s) => `${s.harness}\u0000${s.language}`))];
   const harnesses = keys
     .map((key) => {
       const [harness, language] = key.split("\u0000");
-      const samples = doc.samples.filter((s) => s.harness === harness && s.language === language);
+      const samples = turns.filter((s) => s.harness === harness && s.language === language);
       return { harness, language, p50: p50Timeline(samples) };
     })
     .sort(

@@ -16,9 +16,9 @@ from vbench.adapters.harnesses.registry import harness_factory
 from vbench.adapters.providers.fake import FakeLLM, FakeStreamingSTT, FakeSTT, FakeTTS
 from vbench.adapters.resources import rusage_meter_or_none
 from vbench.application.instrumented import Providers
-from vbench.application.ports import Clock, LanguageModel, ResourceMeter
+from vbench.application.ports import Clock, LanguageModel, ResourceMeter, VoicePipeline
 from vbench.application.results import RunMeta
-from vbench.application.run_bench import BenchPlan
+from vbench.application.run_bench import BenchPlan, PipelineFactory
 from vbench.config import (
     BenchConfig,
     DeepgramCartesiaProviders,
@@ -116,22 +116,44 @@ def build_corpus(config: BenchConfig) -> list[Utterance]:
     )
 
 
+def _session_factory(
+    config: BenchConfig, name: str, providers: Providers, clock: Clock, settings: Settings
+) -> PipelineFactory:
+    """Builds one session of a harness.
+
+    Real time is shared by every session, so sessions share the providers. Virtual time
+    advances by each sleep, so concurrent sessions on one virtual clock would add up their
+    waits; each gets its own clock and fakes instead.
+    """
+    if not isinstance(clock, VirtualClock):
+        return harness_factory(name, providers, clock, config.barge_in_after_ms)
+
+    def build() -> VoicePipeline:
+        own_clock = VirtualClock()
+        own = build_providers(config, settings, own_clock)
+        return harness_factory(name, own, own_clock, config.barge_in_after_ms)()
+
+    return build
+
+
 def build_plan(
     config: BenchConfig,
     providers: Providers,
     clock: Clock,
     meter: ResourceMeter | None = None,
+    settings: Settings | None = None,
 ) -> BenchPlan:
+    settings = settings or Settings()
     return BenchPlan(
         harnesses=[
-            (h, harness_factory(h, providers, clock, config.barge_in_after_ms))
-            for h in config.harnesses
+            (h, _session_factory(config, h, providers, clock, settings)) for h in config.harnesses
         ],
         corpus=build_corpus(config),
         languages=list(config.languages),
         runs=config.runs,
         warmup=config.warmup,
         meter=meter,
+        concurrency=sorted(config.concurrency),
     )
 
 
@@ -167,5 +189,6 @@ def build_meta(
         resources="getrusage" if meter else "off",
         runs=config.runs,
         warmup=config.warmup,
+        concurrency=sorted(config.concurrency),
         providers={"stt": providers.stt.name, "llm": providers.llm.name, "tts": providers.tts.name},
     )

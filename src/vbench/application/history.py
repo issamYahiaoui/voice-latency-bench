@@ -11,7 +11,7 @@ import re
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from vbench.application.results import ResultsDocument
+from vbench.application.results import ResultsDocument, base_concurrency
 
 HISTORY_SCHEMA_VERSION = "1"
 FIRST_AUDIO = "first_audio"
@@ -66,10 +66,14 @@ def _version_key(version: str) -> tuple[int, int, int]:
 
 
 def summarize(doc: ResultsDocument, version: str) -> ReleaseSummary:
-    """The part of a results document the history keeps, for one release."""
-    overhead = {(o.harness, o.language): o for o in doc.overhead}
+    """The part of a results document the history keeps, for one release.
+
+    Only the lowest concurrency level is kept, so releases stay comparable when the sweep changes.
+    """
+    level = base_concurrency(doc)
+    overhead = {(o.harness, o.language): o for o in doc.overhead if o.concurrency == level}
     points: list[HarnessPoint] = []
-    for group in doc.groups:
+    for group in (g for g in doc.groups if g.concurrency == level):
         stats = group.stages.get(FIRST_AUDIO)
         if stats is None:
             continue

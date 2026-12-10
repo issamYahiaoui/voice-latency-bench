@@ -1,6 +1,8 @@
+import asyncio
+import time
 from collections.abc import AsyncIterator
 
-from vbench.adapters.clock import VirtualClock
+from vbench.adapters.clock import MonotonicClock, VirtualClock
 from vbench.adapters.harnesses.raw import RawPipeline
 from vbench.adapters.providers.fake import FakeLLM, FakeSTT, FakeTTS
 from vbench.application.instrumented import Providers
@@ -120,3 +122,98 @@ async def test_measure_wer_per_language() -> None:
         EchoSTT({"en": "good morning to", "ar": "صباح الخير"}), corpus, list(Language)
     )
     assert {r.language: r.wer for r in results} == {"en": 0.25, "ar": 0.0}
+
+
+def _sweep_plan(meter: StepMeter | None = None, levels: tuple[int, ...] = (1, 4)) -> BenchPlan:
+    """Like `_plan`, but every session gets its own virtual clock, as `vbench run` does."""
+
+    def session(first_token_ms: float, harness: str) -> RawPipeline:
+        clock = VirtualClock()
+        providers = Providers(
+            stt=FakeSTT(clock),
+            llm=FakeLLM(clock, first_token_ms=first_token_ms),
+            tts=FakeTTS(clock),
+        )
+        return RawPipeline(providers, clock, harness=harness)
+
+    corpus = [
+        Utterance(f"{lang}-{i}", lang, "", AudioClip.silence(100))
+        for lang in Language
+        for i in range(3)
+    ]
+    return BenchPlan(
+        harnesses=[("raw", lambda: session(300, "raw")), ("slow", lambda: session(340, "slow"))],
+        corpus=corpus,
+        languages=list(Language),
+        runs=4,
+        warmup=1,
+        meter=meter,
+        concurrency=levels,
+    )
+
+
+async def test_each_level_runs_its_sessions_and_reports_overhead_per_level() -> None:
+    doc = await run_bench(_sweep_plan(levels=(4, 1)), META, wer=[])
+    assert [(g.harness, g.concurrency, g.language) for g in doc.groups] == [
+        ("raw", 1, "en"),
+        ("raw", 1, "ar"),
+        ("raw", 4, "en"),
+        ("raw", 4, "ar"),
+        ("slow", 1, "en"),
+        ("slow", 1, "ar"),
+        ("slow", 4, "en"),
+        ("slow", 4, "ar"),
+    ]
+    assert [g.stages["first_audio"].n for g in doc.groups[:4]] == [4, 4, 16, 16]
+    assert len(doc.samples) == 2 * 2 * (4 + 16)
+    # Sessions start at different utterances, like independent calls.
+    first_turns = [
+        s.utterance_id
+        for s in doc.samples
+        if s.harness == "raw" and s.concurrency == 4 and s.run == 0 and s.language == "en"
+    ]
+    assert first_turns == ["en-0", "en-1", "en-2", "en-0"]
+    assert {(o.harness, o.concurrency, o.p50_ms) for o in doc.overhead} == {
+        ("slow", 1, 40.0),
+        ("slow", 4, 40.0),
+    }
+
+
+async def test_resources_are_measured_only_without_overlapping_turns() -> None:
+    doc = await run_bench(_sweep_plan(StepMeter()), META, wer=[])
+    assert all((g.resources is None) == (g.concurrency > 1) for g in doc.groups)
+    assert all((s.cpu_ms is None) == (s.concurrency > 1) for s in doc.samples)
+
+
+async def test_sessions_of_a_level_overlap_in_real_time() -> None:
+    """Four sessions of 30 ms turns take about as long as one, not four times as long."""
+    clock = MonotonicClock()
+    providers = Providers(
+        stt=FakeSTT(clock, 5, 10), llm=FakeLLM(clock, 10, 0), tts=FakeTTS(clock, 10, 0)
+    )
+    plan = BenchPlan(
+        harnesses=[("raw", lambda: RawPipeline(providers, clock, barge_in_after_ms=0))],
+        corpus=[Utterance("en-0", Language.EN, "", AudioClip.silence(20))],
+        languages=[Language.EN],
+        runs=3,
+        warmup=0,
+        concurrency=(4,),
+    )
+    start = time.perf_counter()
+    doc = await run_bench(plan, META, wer=[])
+    elapsed_ms = (time.perf_counter() - start) * 1000
+    assert doc.groups[0].stages["first_audio"].n == 12
+    serial_ms = 12 * doc.groups[0].stages["first_audio"].p50_ms
+    assert elapsed_ms < serial_ms * 0.75
+
+
+def test_report_tables_show_the_lowest_level_and_the_sweep_shows_all() -> None:
+    doc = asyncio.run(run_bench(_sweep_plan(levels=(4, 16)), META, wer=[]))
+    report = render_markdown(doc)
+    assert "Tables up to the concurrency sweep are at 4 concurrent sessions" in report
+    stage_table = report.split("## Time to stop audio")[0]
+    assert stage_table.count("| raw | en |") == 1
+    sweep = report.split("## Concurrency sweep")[1]
+    assert "| raw | en | 4 | 16 |" in sweep
+    assert "| slow | ar | 16 | 64 |" in sweep
+    assert "| +40.0 | +40.0 |" in sweep
