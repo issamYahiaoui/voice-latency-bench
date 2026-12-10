@@ -10,7 +10,7 @@ const overheadCell = (value: number | undefined) =>
 /** Time to first audio and harness overhead at each number of concurrent sessions. */
 export function SweepTable({ rows }: { rows: SweepRow[] }) {
   return (
-    <Block title="time to first audio by concurrent sessions, ms">
+    <Block title="first audio by sessions, ms">
       <DataTable
         caption="Time to first audio, p50 and p95, with that many sessions of the harness running at once, and overhead against the raw baseline at the same level. Column buttons sort the table."
         columns={[
