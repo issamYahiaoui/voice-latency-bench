@@ -93,3 +93,28 @@ def test_history_round_trips_through_json() -> None:
     again = HistoryDocument.model_validate_json(history.model_dump_json())
     assert again == history
     assert again.schema_version == "1"
+
+
+def test_summary_keeps_only_the_lowest_concurrency_level() -> None:
+    doc = _doc()
+    swept = doc.model_copy(
+        update={
+            "groups": [
+                *doc.groups,
+                _group("raw", "en", 900.0).model_copy(update={"concurrency": 16}),
+                _group("pipecat", "en", 950.0).model_copy(update={"concurrency": 16}),
+            ],
+            "overhead": [
+                *doc.overhead,
+                OverheadResult(
+                    harness="pipecat", language="en", concurrency=16, p50_ms=50, p95_ms=60
+                ),
+            ],
+        }
+    )
+    summary = summarize(swept, "0.9.0")
+    assert [(p.harness, p.first_audio_p50_ms) for p in summary.points] == [
+        ("raw", 702.0),
+        ("pipecat", 705.0),
+    ]
+    assert summary.points[1].overhead_p50_ms == 3.0

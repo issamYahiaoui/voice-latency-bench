@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
-from vbench.application.results import ResultsDocument
+from vbench.application.results import (
+    GroupResult,
+    OverheadResult,
+    ResultsDocument,
+    base_concurrency,
+)
 
 _STAGE_LABELS = {
     "stt_first_partial": "STT partial",
@@ -31,8 +36,56 @@ def _barge_in_after(doc: ResultsDocument) -> str:
     return f"{doc.meta.barge_in_after_ms:g} ms after its first audio"
 
 
-def _resources_section(doc: ResultsDocument) -> list[str]:
-    measured = [(g, g.resources) for g in doc.groups if g.resources]
+def _at_base(doc: ResultsDocument) -> tuple[list[GroupResult], list[OverheadResult]]:
+    """Groups and overhead at the lowest concurrency level, which the per-stage tables show."""
+    level = base_concurrency(doc)
+    return (
+        [g for g in doc.groups if g.concurrency == level],
+        [o for o in doc.overhead if o.concurrency == level],
+    )
+
+
+def _sessions_note(doc: ResultsDocument) -> list[str]:
+    levels = sorted({g.concurrency for g in doc.groups})
+    if levels == [1]:
+        return []
+    return [
+        "",
+        f"Tables up to the concurrency sweep are at {levels[0]} concurrent "
+        f"session{'s' if levels[0] > 1 else ''} per harness.",
+    ]
+
+
+def _sweep_section(doc: ResultsDocument) -> list[str]:
+    levels = sorted({g.concurrency for g in doc.groups})
+    if len(levels) < 2:
+        return []
+    overhead = {(o.harness, o.language, o.concurrency): o for o in doc.overhead}
+    lines = [
+        "",
+        "## Concurrency sweep: time to first audio (ms)",
+        "",
+        f"Each level runs that many sessions of a harness at once, each with its own pipeline, "
+        f"for {doc.meta.runs} measured turns each; p50 and p95 are over every session's turns. "
+        "Overhead is against the raw baseline at the same level.",
+        "",
+        "| Harness | Lang | Sessions | Turns | p50 | p95 | Overhead p50 | Overhead p95 |",
+        "|---|---|---:|---:|---:|---:|---:|---:|",
+    ]
+    rows = sorted(doc.groups, key=lambda g: (g.harness, g.language, g.concurrency))
+    for g in rows:
+        first = g.stages["first_audio"]
+        extra = overhead.get((g.harness, g.language, g.concurrency))
+        cells = (f"{extra.p50_ms:+.1f}", f"{extra.p95_ms:+.1f}") if extra else ("", "")
+        lines.append(
+            f"| {g.harness} | {g.language} | {g.concurrency} | {first.n} | {_ms(first.p50_ms)} "
+            f"| {_ms(first.p95_ms)} | {cells[0]} | {cells[1]} |"
+        )
+    return lines
+
+
+def _resources_section(groups: list[GroupResult]) -> list[str]:
+    measured = [(g, g.resources) for g in groups if g.resources]
     if not measured:
         return []
     lines = [
@@ -57,17 +110,19 @@ def _resources_section(doc: ResultsDocument) -> list[str]:
 
 def render_markdown(doc: ResultsDocument) -> str:
     meta = doc.meta
+    groups, overhead = _at_base(doc)
     lines = [
         "## Time to first audio (ms, p50 / p95)",
         "",
         f"{meta.runs} measured turns per row after {meta.warmup} warm-up turns; "
         f"clock `{meta.clock}`; commit `{meta.commit}`; {meta.machine}; {meta.created_at}.",
         *_streaming_note(meta.stt_mode),
+        *_sessions_note(doc),
         "",
         "| Harness | Lang | " + " | ".join(_STAGE_LABELS.values()) + " | Glue |",
         "|---|---|" + "---:|" * (len(_STAGE_LABELS) + 1),
     ]
-    for group in doc.groups:
+    for group in groups:
         cells = [
             f"{_ms(group.stages[k].p50_ms)} / {_ms(group.stages[k].p95_ms)}" for k in _STAGE_LABELS
         ]
@@ -87,7 +142,7 @@ def render_markdown(doc: ResultsDocument) -> str:
     ]
     lines += [
         f"| {g.harness} | {g.language} | {_ms(g.stop.p50_ms)} | {_ms(g.stop.p95_ms)} |"
-        for g in doc.groups
+        for g in groups
     ]
     if meta.clock == "virtual":
         lines += [
@@ -95,8 +150,8 @@ def render_markdown(doc: ResultsDocument) -> str:
             "On the virtual clock this includes fake provider waits of work still running "
             "beside the reply; time to stop is measured on the monotonic clock.",
         ]
-    lines += _resources_section(doc)
-    if doc.overhead:
+    lines += _resources_section(groups)
+    if overhead:
         lines += [
             "",
             "## Harness overhead against the raw baseline (ms)",
@@ -105,9 +160,9 @@ def render_markdown(doc: ResultsDocument) -> str:
             "|---|---|---:|---:|",
         ]
         lines += [
-            f"| {o.harness} | {o.language} | {o.p50_ms:+.1f} | {o.p95_ms:+.1f} |"
-            for o in doc.overhead
+            f"| {o.harness} | {o.language} | {o.p50_ms:+.1f} | {o.p95_ms:+.1f} |" for o in overhead
         ]
+    lines += _sweep_section(doc)
     if doc.wer:
         lines += [
             "",

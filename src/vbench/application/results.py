@@ -1,4 +1,8 @@
-"""Versioned results document (schema_version 2), the boundary between `run` and `report`."""
+"""Versioned results document (schema_version 3), the boundary between `run` and `report`.
+
+Version 3 adds concurrency: every group, overhead row and sample names the number of
+sessions that ran at once. Version 2 documents read as a single level of 1.
+"""
 
 from __future__ import annotations
 
@@ -6,7 +10,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-SCHEMA_VERSION = "2"
+SCHEMA_VERSION = "3"
 
 
 class _Model(BaseModel):
@@ -25,6 +29,9 @@ class TurnSample(_Model):
     language: str
     utterance_id: str
     run: int
+    concurrency: int = 1
+    # Which of the `concurrency` sessions ran this turn, from 0.
+    session: int = 0
     stt_first_partial_ms: float
     stt_final_ms: float
     llm_request_ms: float
@@ -50,6 +57,7 @@ class ResourceStats(_Model):
 class GroupResult(_Model):
     harness: str
     language: str
+    concurrency: int = 1
     stages: dict[str, StageStats]
     glue: StageStats
     stop: StageStats
@@ -59,6 +67,7 @@ class GroupResult(_Model):
 class OverheadResult(_Model):
     harness: str
     language: str
+    concurrency: int = 1
     p50_ms: float
     p95_ms: float
 
@@ -81,7 +90,13 @@ class RunMeta(_Model):
     resources: Literal["getrusage", "off"] = "off"
     runs: int
     warmup: int
+    concurrency: list[int] = [1]
     providers: dict[str, str]
+
+
+def base_concurrency(doc: ResultsDocument) -> int:
+    """The lowest level in the document: the one the per-stage tables describe."""
+    return min((g.concurrency for g in doc.groups), default=1)
 
 
 class ResultsDocument(_Model):

@@ -29,7 +29,7 @@ def test_fake_run_is_identical_twice_and_reports(tmp_path: Path) -> None:
         outputs.append(out.read_text())
     assert outputs[0] == outputs[1]
     doc = json.loads(outputs[0])
-    assert doc["schema_version"] == "2"
+    assert doc["schema_version"] == "3"
     assert {g["language"] for g in doc["groups"]} == {"en", "ar"}
     # CPU and memory vary from run to run, so a deterministic run does not measure them.
     assert doc["meta"]["resources"] == "off"
@@ -143,3 +143,64 @@ def test_history_rejects_a_bad_version(tmp_path: Path) -> None:
     assert result.exit_code == 2
     assert "not a release version" in result.output
     assert not out.exists()
+
+
+SWEEP = CONFIG.replace("harnesses: [raw]", "harnesses: [raw, pipecat, livekit]") + (
+    "concurrency: [1, 4, 16]\n"
+)
+
+
+def test_concurrency_sweep_completes_and_reports_every_level(tmp_path: Path) -> None:
+    config = tmp_path / "bench.yaml"
+    config.write_text(SWEEP)
+    runner = CliRunner()
+    outputs: list[str] = []
+    for name in ("a.json", "b.json"):
+        out = tmp_path / name
+        result = runner.invoke(app, ["run", "--config", str(config), "--output", str(out)])
+        assert result.exit_code == 0, result.output
+        outputs.append(out.read_text())
+    assert outputs[0] == outputs[1]
+    doc = json.loads(outputs[0])
+    assert doc["meta"]["concurrency"] == [1, 4, 16]
+    levels = {(g["harness"], g["language"], g["concurrency"]) for g in doc["groups"]}
+    assert levels == {
+        (h, lang, c)
+        for h in ("raw", "pipecat", "livekit")
+        for lang in ("en", "ar")
+        for c in (1, 4, 16)
+    }
+    # Every session runs every measured turn: 5 runs x sessions per level and language.
+    for group in doc["groups"]:
+        assert group["stages"]["first_audio"]["n"] == 5 * group["concurrency"]
+    sessions = {(s["concurrency"], s["session"]) for s in doc["samples"] if s["harness"] == "raw"}
+    assert sessions == {(c, i) for c in (1, 4, 16) for i in range(c)}
+    # On virtual time each session has its own clock: concurrency adds no fake wait.
+    by_level = {
+        g["concurrency"]: g["stages"]["first_audio"]["p50_ms"]
+        for g in doc["groups"]
+        if g["harness"] == "raw" and g["language"] == "en"
+    }
+    assert by_level[1] == by_level[4] == by_level[16]
+    assert {(o["harness"], o["concurrency"]) for o in doc["overhead"]} == {
+        (h, c) for h in ("pipecat", "livekit") for c in (1, 4, 16)
+    }
+
+    report = runner.invoke(app, ["report", "--input", str(tmp_path / "a.json")])
+    assert report.exit_code == 0
+    assert "## Concurrency sweep: time to first audio (ms)" in report.output
+    for level in (1, 4, 16):
+        assert f"| raw | en | {level} | {5 * level} |" in report.output
+        assert f"| livekit | ar | {level} | {5 * level} |" in report.output
+
+
+def test_concurrency_levels_must_be_distinct_and_in_range() -> None:
+    with pytest.raises(ValueError, match="distinct"):
+        BenchConfig.model_validate({"concurrency": [4, 4]})
+    with pytest.raises(ValueError, match="greater than or equal to 1"):
+        BenchConfig.model_validate({"concurrency": [0]})
+    with pytest.raises(ValueError, match="less than or equal to 64"):
+        BenchConfig.model_validate({"concurrency": [65]})
+    with pytest.raises(ValueError, match="at least 1 item"):
+        BenchConfig.model_validate({"concurrency": []})
+    assert BenchConfig().concurrency == [1]

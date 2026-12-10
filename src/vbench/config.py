@@ -13,6 +13,7 @@ from vbench.domain.corpus import Language
 
 HarnessName = Literal["raw", "pipecat", "livekit"]
 SttMode = Literal["batch", "streaming"]
+MAX_CONCURRENCY = 64
 
 
 class _Strict(BaseModel):
@@ -79,6 +80,12 @@ class BenchConfig(_Strict):
         description="When the user talks over each reply, in ms after its first audio. "
         "stop_audio is measured from then.",
     )
+    concurrency: list[Annotated[int, Field(ge=1, le=MAX_CONCURRENCY)]] = Field(
+        default_factory=lambda: [1],
+        min_length=1,
+        description="Concurrent sessions per level. Each level runs this many sessions of a "
+        "harness at once, each with its own pipeline, and reports p50 and p95 over all of them.",
+    )
     languages: list[Language] = Field(default_factory=lambda: [Language.EN, Language.AR])
     harnesses: list[HarnessName] = Field(default_factory=lambda: ["raw", "pipecat", "livekit"])
     providers: Annotated[
@@ -86,6 +93,12 @@ class BenchConfig(_Strict):
     ] = FakeProviders()
     corpus: Annotated[SyntheticCorpus | FileCorpus, Field(discriminator="kind")] = SyntheticCorpus()
     output: Path = Path("results/latest.json")
+
+    @model_validator(mode="after")
+    def _concurrency_levels_are_distinct(self) -> BenchConfig:
+        if len(set(self.concurrency)) != len(self.concurrency):
+            raise ValueError(f"concurrency levels must be distinct, got {self.concurrency}")
+        return self
 
     @model_validator(mode="after")
     def _streaming_needs_a_streaming_stt(self) -> BenchConfig:

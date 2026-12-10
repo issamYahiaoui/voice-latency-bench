@@ -5,6 +5,8 @@ warmup: 5
 clock: monotonic
 harnesses: [raw, pipecat, livekit]
 languages: [en, ar]
+# Each level runs that many sessions of a harness at once; per-stage tables use the first.
+concurrency: [1, 4, 16]
 barge_in_after_ms: 100 # the user talks over each reply this long after its first audio
 providers:
   kind: fake

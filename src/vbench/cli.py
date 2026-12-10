@@ -48,7 +48,7 @@ def run(
         typer.echo(f"error: {error}", err=True)
         raise typer.Exit(2) from error
     try:
-        plan = build_plan(bench, providers, clock, meter)
+        plan = build_plan(bench, providers, clock, meter, settings)
     except CorpusAudioMissingError as error:
         typer.echo(f"error: {error}", err=True)
         raise typer.Exit(2) from error
