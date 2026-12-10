@@ -7,10 +7,12 @@ export function group(
   language: string,
   [partial, final, llm, tts, audio]: [number, number, number, number, number],
   glue = 50,
+  concurrency = 1,
 ): GroupResult {
   return {
     harness,
     language,
+    concurrency,
     stages: {
       stt_first_partial: stat(partial),
       stt_final: stat(final),
@@ -29,6 +31,7 @@ export function overhead(
   language: string,
   p50: number,
   p95: number,
+  concurrency = 1,
 ): OverheadResult {
-  return { harness, language, p50_ms: p50, p95_ms: p95 };
+  return { harness, language, concurrency, p50_ms: p50, p95_ms: p95 };
 }

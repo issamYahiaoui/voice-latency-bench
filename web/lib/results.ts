@@ -1,5 +1,5 @@
 /**
- * The typed client for the results document (schema_version "2").
+ * The typed client for the results document (schema_version "3", and "2" before concurrency).
  *
  * Mirrors `src/vbench/application/results.py`: every Pydantic model there uses
  * `extra="forbid"`, so every object here is strict. The page reads the document
@@ -9,7 +9,12 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 
-export const SCHEMA_VERSION = "2";
+export const SCHEMA_VERSION = "3";
+/** Versions the page can draw. Version 2 has no concurrency and reads as one level of 1. */
+export const SCHEMA_VERSIONS = ["2", SCHEMA_VERSION] as const;
+
+/** Concurrent sessions of a harness; absent in version 2 documents. */
+const concurrency = z.int().min(1).default(1);
 
 export const StageStatsSchema = z.strictObject({
   n: z.int(),
@@ -23,6 +28,8 @@ export const TurnSampleSchema = z.strictObject({
   language: z.string(),
   utterance_id: z.string(),
   run: z.int(),
+  concurrency,
+  session: z.int().min(0).default(0),
   stt_first_partial_ms: z.number(),
   stt_final_ms: z.number(),
   llm_request_ms: z.number(),
@@ -47,6 +54,7 @@ export const ResourceStatsSchema = z.strictObject({
 export const GroupResultSchema = z.strictObject({
   harness: z.string(),
   language: z.string(),
+  concurrency,
   stages: z.record(z.string(), StageStatsSchema),
   glue: StageStatsSchema,
   /** Time to stop the reply's audio after the user talks over it. */
@@ -57,6 +65,7 @@ export const GroupResultSchema = z.strictObject({
 export const OverheadResultSchema = z.strictObject({
   harness: z.string(),
   language: z.string(),
+  concurrency,
   p50_ms: z.number(),
   p95_ms: z.number(),
 });
@@ -80,13 +89,14 @@ export const RunMetaSchema = z.strictObject({
   resources: z.enum(["getrusage", "off"]).default("off"),
   runs: z.int(),
   warmup: z.int(),
+  concurrency: z.array(z.int().min(1)).default([1]),
   providers: z.record(z.string(), z.string()),
 });
 
 export const ResultsDocumentSchema = z.strictObject({
   // results.py types this as `str` with a default. The page only knows how to draw
-  // this version, so any other version is rejected rather than misread.
-  schema_version: z.literal(SCHEMA_VERSION).default(SCHEMA_VERSION),
+  // these versions, so any other version is rejected rather than misread.
+  schema_version: z.enum(SCHEMA_VERSIONS).default(SCHEMA_VERSION),
   meta: RunMetaSchema,
   groups: z.array(GroupResultSchema),
   overhead: z.array(OverheadResultSchema),
@@ -112,7 +122,7 @@ export function parseResults(data: unknown, source = "results"): ResultsDocument
   const result = ResultsDocumentSchema.safeParse(data);
   if (!result.success) {
     throw new ResultsError(
-      `${source} is not a valid vbench results document (schema_version ${SCHEMA_VERSION}):\n` +
+      `${source} is not a valid vbench results document (schema_version ${SCHEMA_VERSIONS.join(" or ")}):\n` +
         z.prettifyError(result.error),
     );
   }

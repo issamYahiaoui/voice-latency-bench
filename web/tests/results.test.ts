@@ -17,10 +17,27 @@ describe("ResultsDocumentSchema", () => {
     expect(doc.meta.barge_in_after_ms).toBeTypeOf("number");
   });
 
-  it("defaults schema_version to 2 like the Pydantic model", () => {
+  it("defaults schema_version to 3 like the Pydantic model", () => {
     const doc = sample();
     delete doc.schema_version;
-    expect(parseResults(doc).schema_version).toBe("2");
+    expect(parseResults(doc).schema_version).toBe("3");
+  });
+
+  it("reads a version 2 document as one level of a single session", () => {
+    const doc = parseResults(sample());
+    expect(doc.meta.concurrency).toEqual([1]);
+    expect(doc.groups.every((g) => g.concurrency === 1)).toBe(true);
+    expect(doc.overhead.every((o) => o.concurrency === 1)).toBe(true);
+    expect(doc.samples[0]?.session).toBe(0);
+  });
+
+  it("accepts concurrency levels and rejects a level below 1", () => {
+    const doc = sample() as { schema_version: string; groups: Record<string, unknown>[] };
+    doc.schema_version = "3";
+    doc.groups[0].concurrency = 16;
+    expect(parseResults(doc).groups[0]?.concurrency).toBe(16);
+    doc.groups[0].concurrency = 0;
+    expect(() => parseResults(doc)).toThrowError(/concurrency/);
   });
 
   it("defaults stt_mode to batch and accepts streaming", () => {

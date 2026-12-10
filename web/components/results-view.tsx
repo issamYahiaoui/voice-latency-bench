@@ -11,20 +11,25 @@ import { OverheadBars } from "@/components/overhead-bars";
 import { ResourceTable } from "@/components/resource-table";
 import { Section } from "@/components/section";
 import { StopTable } from "@/components/stop-table";
+import { SweepTable } from "@/components/sweep-table";
 import { WerTable } from "@/components/wer-table";
 import {
+  atLevel,
+  baseLevel,
   breakdownScale,
+  concurrencyLevels,
   filterByLanguage,
   languagesOf,
   overheadScale,
+  sweepRows,
   type LanguageFilter,
 } from "@/lib/latency";
 import type { ReleaseSummary } from "@/lib/history";
 import type { GroupResult, OverheadResult, WerResult } from "@/lib/results";
 
 export function ResultsView({
-  groups,
-  overhead,
+  groups: allGroups,
+  overhead: allOverhead,
   wer,
   bargeInAfterMs,
   releases,
@@ -36,6 +41,13 @@ export function ResultsView({
   releases: ReleaseSummary[];
 }) {
   const [language, setLanguage] = useState<LanguageFilter>("all");
+  // Every section but the sweep describes the lowest concurrency level.
+  const levels = concurrencyLevels(allGroups);
+  const level = baseLevel(allGroups);
+  const groups = atLevel(allGroups, level);
+  const overhead = atLevel(allOverhead, level);
+  const atLevelNote =
+    levels.length > 1 ? ` At ${level} concurrent session${level === 1 ? "" : "s"}.` : "";
   const languages = languagesOf([
     ...groups,
     ...overhead,
@@ -61,7 +73,7 @@ export function ResultsView({
       <Section
         id="latency"
         title="Latency per stage"
-        description="Milliseconds from end of user speech, p50 and p95. Glue is time to first audio not spent waiting on a provider."
+        description={`Milliseconds from end of user speech, p50 and p95. Glue is time to first audio not spent waiting on a provider.${atLevelNote}`}
       >
         <GroupsTable groups={filterByLanguage(groups, language)} />
       </Section>
@@ -89,6 +101,16 @@ export function ResultsView({
       >
         <StopTable groups={filterByLanguage(groups, language)} />
       </Section>
+
+      {levels.length > 1 ? (
+        <Section
+          id="concurrency"
+          title="Under concurrency"
+          description="Each level runs that many sessions of a harness at once, each with its own pipeline. p50 and p95 are over every session's turns; overhead is against raw at the same level."
+        >
+          <SweepTable rows={sweepRows(filterByLanguage(allGroups, language), allOverhead)} />
+        </Section>
+      ) : null}
 
       {groups.some((g) => g.resources) ? (
         <Section

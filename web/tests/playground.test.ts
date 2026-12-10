@@ -26,12 +26,20 @@ const ideal: Timeline = {
   first_audio: 700,
 };
 
-function sample(harness: string, language: string, shift: number, run = 0): TurnSample {
+function sample(
+  harness: string,
+  language: string,
+  shift: number,
+  run = 0,
+  concurrency = 1,
+): TurnSample {
   return {
     harness,
     language,
     utterance_id: `${language}-00`,
     run,
+    concurrency,
+    session: 0,
     stt_first_partial_ms: 100 + shift,
     stt_final_ms: 200 + shift,
     llm_request_ms: 200 + shift,
@@ -48,7 +56,7 @@ function sample(harness: string, language: string, shift: number, run = 0): Turn
 
 function doc(samples: TurnSample[], meta: Partial<ResultsDocument["meta"]> = {}): ResultsDocument {
   return {
-    schema_version: "2",
+    schema_version: "3",
     meta: {
       created_at: "2026-12-01T00:00:00Z",
       commit: "abc1234",
@@ -60,6 +68,7 @@ function doc(samples: TurnSample[], meta: Partial<ResultsDocument["meta"]> = {})
       resources: "off",
       runs: 3,
       warmup: 1,
+      concurrency: [1],
       providers: { stt: "fake-stt", llm: "fake-llm", tts: "fake-tts" },
       ...meta,
     },
@@ -113,6 +122,18 @@ describe("recordedRun", () => {
 
   it("takes per-stage p50 per harness and language, raw first", () => {
     const run = recordedRun(doc(samples));
+    expect(run?.harnesses.map((h) => `${h.harness}/${h.language}`)).toEqual([
+      "raw/en",
+      "raw/ar",
+      "pipecat/en",
+      "livekit/en",
+    ]);
+    expect(run?.harnesses[0].p50.first_audio).toBe(702);
+  });
+
+  it("uses only the lowest concurrency level, like a single call", () => {
+    const swept = [...samples, sample("raw", "en", 500, 0, 16), sample("livekit", "ar", 9, 0, 16)];
+    const run = recordedRun(doc(swept, { concurrency: [1, 16] }));
     expect(run?.harnesses.map((h) => `${h.harness}/${h.language}`)).toEqual([
       "raw/en",
       "raw/ar",

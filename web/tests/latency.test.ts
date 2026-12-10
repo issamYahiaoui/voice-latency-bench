@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  atLevel,
+  baseLevel,
   breakdownScale,
+  concurrencyLevels,
   breakdownSegments,
   filterByLanguage,
   formatMs,
@@ -10,6 +13,7 @@ import {
   nextSort,
   overheadScale,
   percentOf,
+  sweepRows,
   segmentsTotal,
   sortGroups,
   type SortState,
@@ -131,5 +135,35 @@ describe("scales and formatting", () => {
     expect(formatSignedMs(4)).toBe("+4.0");
     expect(formatSignedMs(-4)).toBe("-4.0");
     expect(formatSignedMs(-0.01)).toBe("0.0");
+  });
+});
+
+describe("concurrency levels", () => {
+  const groups = [
+    group("raw", "en", [100, 200, 500, 650, 700], 50, 16),
+    group("raw", "en", [100, 200, 500, 650, 700], 50, 4),
+    group("pipecat", "en", [100, 200, 500, 650, 705], 50, 4),
+    group("pipecat", "en", [100, 200, 500, 650, 760], 50, 16),
+  ];
+  const rows = [overhead("pipecat", "en", 5, 6, 4), overhead("pipecat", "en", 60, 70, 16)];
+
+  it("finds the levels, the lowest one, and the items at a level", () => {
+    expect(concurrencyLevels(groups)).toEqual([4, 16]);
+    expect(baseLevel(groups)).toBe(4);
+    expect(baseLevel([])).toBe(1);
+    expect(atLevel(groups, 4).map((g) => g.harness)).toEqual(["raw", "pipecat"]);
+  });
+
+  it("builds sweep rows by harness, language and level, with overhead at the same level", () => {
+    const sweep = sweepRows(groups, rows);
+    expect(sweep.map((r) => `${r.harness}/${r.concurrency}`)).toEqual([
+      "pipecat/4",
+      "pipecat/16",
+      "raw/4",
+      "raw/16",
+    ]);
+    expect(sweep[1]).toMatchObject({ p50_ms: 760, p95_ms: 770, turns: 30 });
+    expect(sweep[1].overhead).toEqual({ p50_ms: 60, p95_ms: 70 });
+    expect(sweep[2].overhead).toBeNull();
   });
 });
