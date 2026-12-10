@@ -122,6 +122,35 @@ def _fmt_loc(counts: dict[str, int]) -> str:
     return ", ".join(f"{lang} {n:,}" for lang, n in counts.items())
 
 
+def _split_levels(bench: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Groups and overhead at the lowest concurrency level, and every group above it."""
+    level = min((g.get("concurrency", 1) for g in bench["groups"]), default=1)
+    base = {
+        "groups": [g for g in bench["groups"] if g.get("concurrency", 1) == level],
+        "overhead": [o for o in bench["overhead"] if o.get("concurrency", 1) == level],
+    }
+    return base, [g for g in bench["groups"] if g.get("concurrency", 1) != level]
+
+
+def _sweep_rows(sweep: list[dict[str, Any]], runs: int, where: str) -> list[tuple[str, str, str]]:
+    """One row per harness and language: time to first audio at each higher level."""
+    cells: dict[tuple[str, str], list[str]] = {}
+    for group in sorted(sweep, key=lambda g: g["concurrency"]):
+        first = group["stages"]["first_audio"]
+        cells.setdefault((group["harness"], group["language"]), []).append(
+            f"{group['concurrency']} sessions: p50 {first['p50_ms']:.1f} ms, "
+            f"p95 {first['p95_ms']:.1f} ms"
+        )
+    return [
+        (
+            f"Time to first audio under concurrency, {harness} ({language})",
+            "; ".join(values),
+            f"`make bench`, sessions run at once, {runs} turns each, {where}",
+        )
+        for (harness, language), values in cells.items()
+    ]
+
+
 def render(stats: dict[str, Any], bench: dict[str, Any]) -> str:
     meta = bench["meta"]
     measured = f"{stats['machine']}, commit `{stats['commit']}`, {stats['date']}"
@@ -149,7 +178,8 @@ def render(stats: dict[str, Any], bench: dict[str, Any]) -> str:
         ),
     ]
     bench_where = f"{meta['machine']}, commit `{meta['commit']}`, {meta['created_at'][:10]}"
-    for group in bench["groups"]:
+    base, sweep = _split_levels(bench)
+    for group in base["groups"]:
         first = group["stages"]["first_audio"]
         rows.append(
             (
@@ -158,7 +188,7 @@ def render(stats: dict[str, Any], bench: dict[str, Any]) -> str:
                 f"`make bench`, fakes with fixed delays, {first['n']} runs, {bench_where}",
             )
         )
-    for o in bench["overhead"]:
+    for o in base["overhead"]:
         rows.append(
             (
                 f"Harness overhead, {o['harness']} ({o['language']})",
@@ -167,7 +197,7 @@ def render(stats: dict[str, Any], bench: dict[str, Any]) -> str:
             )
         )
     after = bench["meta"]["barge_in_after_ms"]
-    for group in bench["groups"]:
+    for group in base["groups"]:
         stop = group["stop"]
         rows.append(
             (
@@ -177,7 +207,8 @@ def render(stats: dict[str, Any], bench: dict[str, Any]) -> str:
                 f"{stop['n']} runs",
             )
         )
-    for group in bench["groups"]:
+    rows += _sweep_rows(sweep, meta["runs"], bench_where)
+    for group in base["groups"]:
         if not (res := group.get("resources")):
             continue
         cpu = res["cpu_ms"]
