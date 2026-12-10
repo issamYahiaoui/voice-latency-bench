@@ -1,3 +1,18 @@
+# [0.9.0](https://github.com/issamYahiaoui/voice-latency-bench/compare/v0.8.0...v0.9.0) (2026-12-10)
+
+
+### Bug Fixes
+
+* **web:** shorten the concurrency table title so it fits a phone ([311c46b](https://github.com/issamYahiaoui/voice-latency-bench/commit/311c46b515de96c318e2b1f4ff63f61902632061))
+
+
+### Features
+
+* add time to first audio under concurrency to By the numbers ([778ab74](https://github.com/issamYahiaoui/voice-latency-bench/commit/778ab74cb6ea484083c2e48de07b9817b7edf65a))
+* **ops:** add a first audio p95 panel by concurrent sessions ([05a0cba](https://github.com/issamYahiaoui/voice-latency-bench/commit/05a0cba0ff48044a0b56956f867f762ff7f181f0))
+* run each harness at several concurrency levels ([55ab9fa](https://github.com/issamYahiaoui/voice-latency-bench/commit/55ab9faf9af6043b29a97b43f8935d5b5fe5f9ad))
+* **web:** show time to first audio under concurrency on the results page ([0cdde51](https://github.com/issamYahiaoui/voice-latency-bench/commit/0cdde511e9fcda08e3f0d9068394fe16a7fbab1c))
+
 # [0.8.0](https://github.com/issamYahiaoui/voice-latency-bench/compare/v0.7.0...v0.8.0) (2026-12-09)
 
 
