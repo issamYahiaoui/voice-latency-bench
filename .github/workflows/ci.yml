@@ -39,7 +39,14 @@ jobs:
         run: |
           if [ -f corpus/utterances.json ]; then uv run vbench corpus check
           else echo "::warning title=Corpus lock missing::run the Corpus lock workflow"; fi
+      - name: Start Tape replaying examples/tapes (no key, no network)
+        uses: issamYahiaoui/llm-replay-proxy@v0.11.0
+        with:
+          tapes: examples/tapes
+          binary: release
       - name: Tests (no API keys)
+        env:
+          VBENCH_REQUIRE_TAPE: "1"
         run: uv run pytest --cov=vbench --cov-report=term --cov-report=json:.coverage.json --junitxml=.pytest.xml
       - uses: actions/upload-artifact@v7
         with:
