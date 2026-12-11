@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, model_validator
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from vbench.domain.corpus import Language
@@ -51,6 +51,25 @@ class DeepgramCartesiaProviders(_Strict):
     )
 
 
+class ReplayProviders(_Strict):
+    """Fake STT and TTS, and an OpenAI-compatible LLM behind a record and replay proxy.
+
+    Point `llm_base_url` at a proxy such as Tape (llm-replay-proxy) serving recorded
+    streams: the LLM stage then gets real-shaped chunks with no key and no tokens spent.
+    """
+
+    kind: Literal["replay"] = "replay"
+    llm_base_url: HttpUrl = Field(
+        default=HttpUrl("http://127.0.0.1:8787/v1"),
+        description="OpenAI-compatible base URL of the replay proxy, including /v1.",
+    )
+    llm_model: str = "gpt-5.4-mini"
+    stt_first_partial_ms: float = Field(default=100, ge=0)
+    stt_final_ms: float = Field(default=200, ge=0)
+    tts_first_byte_ms: float = Field(default=150, ge=0)
+    tts_chunk_interval_ms: float = Field(default=20, ge=0)
+
+
 class SyntheticCorpus(_Strict):
     """Silent clips of a fixed length; enough for fakes, which ignore the audio."""
 
@@ -89,7 +108,8 @@ class BenchConfig(_Strict):
     languages: list[Language] = Field(default_factory=lambda: [Language.EN, Language.AR])
     harnesses: list[HarnessName] = Field(default_factory=lambda: ["raw", "pipecat", "livekit"])
     providers: Annotated[
-        FakeProviders | OpenAIProviders | DeepgramCartesiaProviders, Field(discriminator="kind")
+        FakeProviders | OpenAIProviders | DeepgramCartesiaProviders | ReplayProviders,
+        Field(discriminator="kind"),
     ] = FakeProviders()
     corpus: Annotated[SyntheticCorpus | FileCorpus, Field(discriminator="kind")] = SyntheticCorpus()
     output: Path = Path("results/latest.json")
@@ -102,12 +122,26 @@ class BenchConfig(_Strict):
 
     @model_validator(mode="after")
     def _streaming_needs_a_streaming_stt(self) -> BenchConfig:
-        if self.stt_mode == "streaming" and self.providers.kind != "fake":
+        if self.stt_mode == "streaming" and not self.providers_have_fake_stt:
             raise ValueError(
                 f"stt_mode streaming is not available for {self.providers.kind!r} providers: "
                 "their STT takes a finished file"
             )
         return self
+
+    @model_validator(mode="after")
+    def _replay_needs_a_real_clock(self) -> BenchConfig:
+        if self.providers.kind == "replay" and self.clock == "virtual":
+            raise ValueError(
+                "clock virtual is not available for replay providers: the proxy answers "
+                "over HTTP in real time; use clock monotonic"
+            )
+        return self
+
+    @property
+    def providers_have_fake_stt(self) -> bool:
+        """Fake STT ignores the audio, so there is no word error rate to measure."""
+        return isinstance(self.providers, FakeProviders | ReplayProviders)
 
     @classmethod
     def load(cls, path: Path) -> BenchConfig:
