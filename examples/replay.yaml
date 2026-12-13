@@ -1,0 +1,14 @@
+# The LLM stage replays a recorded stream through Tape (llm-replay-proxy); STT and TTS are fakes
+# with fixed delays. No key, no tokens. Start the proxy first, in another terminal:
+#   tape serve --mode replay --tapes examples/tapes --timing original
+runs: 30
+warmup: 3
+clock: monotonic
+harnesses: [raw, pipecat, livekit]
+languages: [en, ar]
+providers:
+  kind: replay
+  llm_base_url: http://127.0.0.1:8787/v1
+  llm_model: gpt-5.4-mini
+corpus: {kind: synthetic, per_language: 20}
+output: results/replay.json

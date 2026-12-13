@@ -27,7 +27,7 @@ from vbench.bootstrap import (
     build_plan,
     build_providers,
 )
-from vbench.config import BenchConfig, FakeProviders, Settings
+from vbench.config import BenchConfig, Settings
 
 app = typer.Typer(no_args_is_help=True, add_completion=False, help="Voice harness latency bench.")
 
@@ -56,7 +56,7 @@ def run(
 
     async def execute() -> ResultsDocument:
         wer: list[WerResult] = []
-        if bench.corpus.kind == "file" and not isinstance(bench.providers, FakeProviders):
+        if bench.corpus.kind == "file" and not bench.providers_have_fake_stt:
             wer = await measure_wer(providers.stt, plan.corpus, plan.languages)
         meta = build_meta(bench, providers, bench.clock == "virtual", meter)
         return await run_bench(plan, meta, wer, observer)

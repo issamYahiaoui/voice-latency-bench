@@ -24,6 +24,7 @@ from vbench.config import (
     DeepgramCartesiaProviders,
     FakeProviders,
     OpenAIProviders,
+    ReplayProviders,
     Settings,
 )
 from vbench.domain.corpus import Utterance
@@ -66,6 +67,8 @@ def build_providers(config: BenchConfig, settings: Settings, clock: Clock) -> Pr
             )
         case DeepgramCartesiaProviders() as real:
             return _deepgram_cartesia(real, settings)
+        case ReplayProviders() as replay:
+            return _replay(replay, settings, clock, config.stt_mode == "streaming")
 
 
 def _require(secret: SecretStr | None, variable: str, kind: str) -> str:
@@ -85,6 +88,32 @@ def _openai_llm(settings: Settings, model: str) -> LanguageModel:
     from vbench.adapters.providers.openai_compat import OpenAILLM
 
     return OpenAILLM(_openai_client(settings), model)
+
+
+REPLAY_PLACEHOLDER_KEY = "replay-needs-no-key"
+
+
+def _replay(
+    replay: ReplayProviders, settings: Settings, clock: Clock, streaming: bool
+) -> Providers:
+    """A replaying proxy needs no key. One that records forwards the key it is sent,
+    so VBENCH_OPENAI_API_KEY is passed through when set."""
+    from openai import AsyncOpenAI
+
+    from vbench.adapters.providers.openai_compat import OpenAILLM
+
+    key = settings.openai_api_key
+    client = AsyncOpenAI(
+        api_key=key.get_secret_value() if key else REPLAY_PLACEHOLDER_KEY,
+        base_url=str(replay.llm_base_url),
+    )
+    return Providers(
+        stt=(FakeStreamingSTT if streaming else FakeSTT)(
+            clock, replay.stt_first_partial_ms, replay.stt_final_ms
+        ),
+        llm=OpenAILLM(client, replay.llm_model, name="replayed-llm"),
+        tts=FakeTTS(clock, replay.tts_first_byte_ms, replay.tts_chunk_interval_ms),
+    )
 
 
 def _deepgram_cartesia(real: DeepgramCartesiaProviders, settings: Settings) -> Providers:
