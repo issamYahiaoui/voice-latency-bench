@@ -14,7 +14,7 @@
   "tests": {
     "count": 159,
     "line_coverage_pct": 95,
-    "wall_s": 68.3
+    "wall_s": 54.3
   },
   "dependencies": {
     "core": 8,
@@ -22,8 +22,8 @@
     "livekit": 1,
     "openai": 1
   },
-  "image_mb": null,
+  "image_mb": 301,
   "machine": "Linux x86_64",
-  "commit": "fa53ee2",
-  "date": "2026-12-11"
+  "commit": "07de590",
+  "date": "2026-12-13"
 }
