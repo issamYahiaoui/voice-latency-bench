@@ -1,3 +1,10 @@
+# [0.10.0](https://github.com/issamYahiaoui/voice-latency-bench/compare/v0.9.0...v0.10.0) (2026-12-13)
+
+
+### Features
+
+* replay providers that send the LLM stage to a record and replay proxy ([bcf17d3](https://github.com/issamYahiaoui/voice-latency-bench/commit/bcf17d3b5da9dadabbd46ab6863c4463edc82533))
+
 # [0.9.0](https://github.com/issamYahiaoui/voice-latency-bench/compare/v0.8.0...v0.9.0) (2026-12-10)
 
 
