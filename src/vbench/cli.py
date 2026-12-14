@@ -10,6 +10,7 @@ import typer
 
 from vbench.adapters.corpus_files import CorpusAudioMissingError
 from vbench.adapters.telemetry import configure_telemetry, shutdown_telemetry
+from vbench.application.evals import export_wer
 from vbench.application.history import (
     HistoryDocument,
     InvalidVersionError,
@@ -52,7 +53,8 @@ def run(
     except CorpusAudioMissingError as error:
         typer.echo(f"error: {error}", err=True)
         raise typer.Exit(2) from error
-    observer = configure_telemetry(settings)
+    telemetry = configure_telemetry(settings)
+    observer = telemetry.turns if telemetry else None
 
     async def execute() -> ResultsDocument:
         wer: list[WerResult] = []
@@ -63,6 +65,8 @@ def run(
 
     try:
         doc = asyncio.run(execute())
+        if telemetry:
+            export_wer(doc, telemetry.evals)
     finally:
         shutdown_telemetry()
     target = output or bench.output
@@ -85,6 +89,28 @@ def report(
     if output:
         output.write_text(markdown, encoding="utf-8")
     typer.echo(markdown, nl=False)
+
+
+@app.command()
+def evals(
+    input: Annotated[Path, typer.Option("--input", "-i", exists=True, dir_okay=False)] = Path(
+        "results/latest.json"
+    ),
+) -> None:
+    """Send the word error rates in a results JSON file as OpenTelemetry evaluation events."""
+    doc = ResultsDocument.model_validate_json(input.read_text(encoding="utf-8"))
+    if not doc.wer:
+        typer.echo(f"no word error rate in {input}: fake and replayed STT do not measure one")
+        return
+    telemetry = configure_telemetry(Settings())
+    if telemetry is None:
+        typer.echo("error: set VBENCH_OTEL_ENABLED=true to send events", err=True)
+        raise typer.Exit(2)
+    try:
+        sent = export_wer(doc, telemetry.evals)
+    finally:
+        shutdown_telemetry()
+    typer.echo(f"{sent} gen_ai.evaluation.result events sent for commit {doc.meta.commit}")
 
 
 @app.command()
