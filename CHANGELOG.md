@@ -1,3 +1,11 @@
+# [0.11.0](https://github.com/issamYahiaoui/voice-latency-bench/compare/v0.10.0...v0.11.0) (2026-12-14)
+
+
+### Features
+
+* send word error rates as gen_ai.evaluation.result events ([c16600f](https://github.com/issamYahiaoui/voice-latency-bench/commit/c16600f257406c182595ddbeb9fbd5a0d85b6efe))
+* show word error rate per provider, language and commit in Grafana ([234ebe1](https://github.com/issamYahiaoui/voice-latency-bench/commit/234ebe1a5f8cd9f4e555c7825d59841a0b705e8b))
+
 # [0.10.0](https://github.com/issamYahiaoui/voice-latency-bench/compare/v0.9.0...v0.10.0) (2026-12-13)
 
 
