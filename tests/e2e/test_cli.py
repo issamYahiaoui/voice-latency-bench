@@ -204,3 +204,31 @@ def test_concurrency_levels_must_be_distinct_and_in_range() -> None:
     with pytest.raises(ValueError, match="at least 1 item"):
         BenchConfig.model_validate({"concurrency": []})
     assert BenchConfig().concurrency == [1]
+
+
+def _results_with_wer(tmp_path: Path, wer: list[dict[str, object]]) -> Path:
+    config = tmp_path / "bench.yaml"
+    config.write_text(CONFIG)
+    out = tmp_path / "results.json"
+    result = CliRunner().invoke(app, ["run", "--config", str(config), "--output", str(out)])
+    assert result.exit_code == 0, result.output
+    doc = json.loads(out.read_text())
+    doc["wer"] = wer
+    out.write_text(json.dumps(doc))
+    return out
+
+
+def test_evals_without_wer_says_so(tmp_path: Path) -> None:
+    results = _results_with_wer(tmp_path, [])
+    result = CliRunner().invoke(app, ["evals", "--input", str(results)])
+    assert result.exit_code == 0
+    assert "no word error rate" in result.output
+
+
+def test_evals_needs_telemetry_switched_on(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("VBENCH_OTEL_ENABLED", raising=False)
+    wer: list[dict[str, object]] = [{"stt": "s", "language": "en", "wer": 0.1, "utterances": 20}]
+    results = _results_with_wer(tmp_path, wer)
+    result = CliRunner().invoke(app, ["evals", "--input", str(results)])
+    assert result.exit_code == 2
+    assert "VBENCH_OTEL_ENABLED=true" in result.output

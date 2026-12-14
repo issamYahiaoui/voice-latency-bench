@@ -2,19 +2,19 @@
   "size": {
     "source": {
       "CSS": 299,
-      "Python": 3222,
+      "Python": 3313,
       "TSX": 1714,
       "TypeScript": 738
     },
     "tests": {
-      "Python": 1807,
+      "Python": 1895,
       "TypeScript (web)": 595
     }
   },
   "tests": {
-    "count": 159,
+    "count": 164,
     "line_coverage_pct": 95,
-    "wall_s": 54.3
+    "wall_s": 59.3
   },
   "dependencies": {
     "core": 8,
@@ -24,6 +24,6 @@
   },
   "image_mb": 301,
   "machine": "Linux x86_64",
-  "commit": "07de590",
-  "date": "2026-12-13"
+  "commit": "39db436",
+  "date": "2026-12-14"
 }

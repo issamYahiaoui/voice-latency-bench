@@ -274,6 +274,111 @@
         }
       ],
       "description": "One series per harness and number of sessions running at once (the concurrency setting)."
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Word error rate by STT and language",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 41,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "custom": {
+            "drawStyle": "points",
+            "pointSize": 6
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "max by (vbench_stt, vbench_language) (last_over_time({service_name=\"voice-latency-bench\"} | gen_ai_evaluation_name=\"word_error_rate\" | unwrap gen_ai_evaluation_score_value [$__auto]))",
+          "legendFormat": "{{vbench_stt}} {{vbench_language}}"
+        }
+      ],
+      "description": "From gen_ai.evaluation.result events (gen_ai.evaluation.name word_error_rate), one point per run that measured WER. Runs on fake or replayed STT measure none."
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "Word error rate per commit",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 41,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "commit",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "vcs_ref_head_revision": "commit",
+              "vbench_stt": "stt",
+              "vbench_language": "language",
+              "Value #A": "WER"
+            },
+            "indexByName": {
+              "vcs_ref_head_revision": 0,
+              "vbench_stt": 1,
+              "vbench_language": 2,
+              "Value #A": 3
+            }
+          }
+        }
+      ],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "queryType": "instant",
+          "instant": true,
+          "format": "table",
+          "expr": "max by (vcs_ref_head_revision, vbench_stt, vbench_language) (last_over_time({service_name=\"voice-latency-bench\"} | gen_ai_evaluation_name=\"word_error_rate\" | unwrap gen_ai_evaluation_score_value [$__range]))"
+        }
+      ],
+      "description": "The latest word error rate each commit reported in the time range, per STT provider and language."
     }
   ]
 }
