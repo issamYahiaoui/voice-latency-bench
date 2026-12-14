@@ -17,6 +17,8 @@ This project pins the OpenTelemetry GenAI semantic conventions at release v0.1.0
 - The bench records `vbench.turn.stage` and `vbench.turn.glue` histograms (ms) with
   `harness`, `language` and `stage` attributes, and one JSON log line per turn with the
   trace id. The Grafana dashboard `ops/grafana/dashboards/stages.json` is built on them.
+- Word error rates are sent as `gen_ai.evaluation.result` events; see
+  [ADR 14](0014-wer-as-evaluation-events.md).
 - Off unless `VBENCH_OTEL_ENABLED=true`; OTLP goes to the collector of
   `docker compose --profile obs up` (`grafana/otel-lgtm`).
 
