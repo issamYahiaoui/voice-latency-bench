@@ -1,17 +1,17 @@
 ## Time to first audio (ms, p50 / p95)
 
-30 measured turns per row after 5 warm-up turns; clock `monotonic`; commit `8aa4e01`; Linux x86_64, 4 CPUs; 2026-12-13T13:42:19.675180+00:00.
+30 measured turns per row after 5 warm-up turns; clock `monotonic`; commit `a2fa850`; Linux x86_64, 4 CPUs; 2026-12-14T08:12:28.903677+00:00.
 
 Tables up to the concurrency sweep are at 1 concurrent session per harness.
 
 | Harness | Lang | STT partial | STT final | LLM 1st token | TTS 1st byte | First audio | Glue |
 |---|---|---:|---:|---:|---:|---:|---:|
-| raw | en | 100.3 / 100.4 | 200.5 / 200.6 | 501.1 / 501.3 | 702.2 / 702.4 | 702.2 / 702.4 | 50.9 / 51.0 |
-| raw | ar | 100.3 / 100.3 | 200.5 / 200.6 | 501.1 / 501.2 | 702.3 / 702.5 | 702.3 / 702.5 | 50.9 / 51.1 |
-| pipecat | en | 100.7 / 100.7 | 201.1 / 201.2 | 502.3 / 502.4 | 704.3 / 704.8 | 704.6 / 705.0 | 52.3 / 52.4 |
-| pipecat | ar | 100.6 / 100.7 | 201.2 / 201.2 | 502.4 / 502.5 | 704.4 / 704.8 | 704.6 / 705.0 | 52.3 / 52.5 |
-| livekit | en | 100.4 / 100.5 | 200.9 / 201.0 | 503.5 / 504.3 | 717.2 / 718.3 | 717.5 / 718.5 | 65.0 / 66.1 |
-| livekit | ar | 100.4 / 100.5 | 200.9 / 201.0 | 503.4 / 504.0 | 717.2 / 717.8 | 717.5 / 718.0 | 65.1 / 65.6 |
+| raw | en | 100.3 / 100.3 | 200.5 / 200.6 | 501.1 / 501.2 | 702.0 / 702.3 | 702.0 / 702.3 | 50.8 / 51.0 |
+| raw | ar | 100.2 / 100.3 | 200.5 / 200.6 | 501.1 / 501.1 | 702.0 / 702.2 | 702.0 / 702.2 | 50.7 / 50.9 |
+| pipecat | en | 100.6 / 100.7 | 201.1 / 201.2 | 502.3 / 502.4 | 704.8 / 705.7 | 705.0 / 705.9 | 52.5 / 53.0 |
+| pipecat | ar | 100.6 / 100.7 | 201.1 / 201.2 | 502.3 / 502.4 | 705.1 / 705.6 | 705.3 / 705.8 | 52.7 / 52.9 |
+| livekit | en | 100.5 / 100.5 | 200.9 / 201.0 | 503.6 / 504.6 | 717.6 / 718.8 | 717.9 / 719.1 | 65.6 / 66.7 |
+| livekit | ar | 100.5 / 100.5 | 200.9 / 201.0 | 503.6 / 504.0 | 717.7 / 718.5 | 718.0 / 718.8 | 65.7 / 66.1 |
 
 ## Time to stop audio after a barge-in (ms)
 
@@ -21,10 +21,10 @@ The user talks over each reply 100 ms after its first audio; this is the time fr
 |---|---|---:|---:|
 | raw | en | 0.1 | 0.1 |
 | raw | ar | 0.1 | 0.1 |
-| pipecat | en | 0.8 | 0.9 |
-| pipecat | ar | 0.8 | 0.9 |
-| livekit | en | 0.2 | 0.2 |
-| livekit | ar | 0.2 | 0.2 |
+| pipecat | en | 0.9 | 0.9 |
+| pipecat | ar | 0.9 | 1.0 |
+| livekit | en | 0.3 | 0.3 |
+| livekit | ar | 0.3 | 0.3 |
 
 ## CPU and memory per turn
 
@@ -32,21 +32,21 @@ CPU is user plus system time of the whole process during each measured turn (`ge
 
 | Harness | Lang | CPU p50 | CPU p95 | Peak RSS | Growth |
 |---|---|---:|---:|---:|---:|
-| raw | en | 1.9 | 2.2 | 124.5 | 0.0 |
-| raw | ar | 2.0 | 2.4 | 124.5 | 0.0 |
-| pipecat | en | 8.7 | 9.4 | 124.5 | 0.0 |
-| pipecat | ar | 8.8 | 9.7 | 124.5 | 0.0 |
-| livekit | en | 10.5 | 11.7 | 173.2 | 1.0 |
-| livekit | ar | 10.6 | 11.2 | 174.4 | 1.1 |
+| raw | en | 1.7 | 2.2 | 118.9 | 0.0 |
+| raw | ar | 1.6 | 2.0 | 118.9 | 0.0 |
+| pipecat | en | 9.5 | 10.4 | 118.9 | 0.0 |
+| pipecat | ar | 9.8 | 10.5 | 118.9 | 0.0 |
+| livekit | en | 12.1 | 13.6 | 173.6 | 1.0 |
+| livekit | ar | 12.6 | 13.0 | 175.0 | 1.1 |
 
 ## Harness overhead against the raw baseline (ms)
 
 | Harness | Lang | p50 | p95 |
 |---|---|---:|---:|
-| livekit | ar | +15.2 | +15.6 |
-| livekit | en | +15.3 | +16.2 |
-| pipecat | ar | +2.3 | +2.6 |
-| pipecat | en | +2.4 | +2.6 |
+| livekit | ar | +16.1 | +16.6 |
+| livekit | en | +15.9 | +16.7 |
+| pipecat | ar | +3.3 | +3.6 |
+| pipecat | en | +2.9 | +3.6 |
 
 ## Concurrency sweep: time to first audio (ms)
 
@@ -54,21 +54,21 @@ Each level runs that many sessions of a harness at once, each with its own pipel
 
 | Harness | Lang | Sessions | Turns | p50 | p95 | Overhead p50 | Overhead p95 |
 |---|---|---:|---:|---:|---:|---:|---:|
-| livekit | ar | 1 | 30 | 717.5 | 718.0 | +15.2 | +15.6 |
-| livekit | ar | 4 | 120 | 724.6 | 725.8 | +21.8 | +22.8 |
-| livekit | ar | 16 | 480 | 728.4 | 882.5 | +24.8 | +178.5 |
-| livekit | en | 1 | 30 | 717.5 | 718.5 | +15.3 | +16.2 |
-| livekit | en | 4 | 120 | 721.1 | 723.0 | +18.5 | +20.0 |
-| livekit | en | 16 | 480 | 727.5 | 829.9 | +23.9 | +126.0 |
-| pipecat | ar | 1 | 30 | 704.6 | 705.0 | +2.3 | +2.6 |
-| pipecat | ar | 4 | 120 | 707.2 | 708.0 | +4.4 | +5.0 |
-| pipecat | ar | 16 | 480 | 708.3 | 713.9 | +4.8 | +10.0 |
-| pipecat | en | 1 | 30 | 704.6 | 705.0 | +2.4 | +2.6 |
-| pipecat | en | 4 | 120 | 707.4 | 708.2 | +4.8 | +5.3 |
-| pipecat | en | 16 | 480 | 709.7 | 714.7 | +6.1 | +10.7 |
-| raw | ar | 1 | 30 | 702.3 | 702.5 |  |  |
-| raw | ar | 4 | 120 | 702.8 | 703.0 |  |  |
-| raw | ar | 16 | 480 | 703.6 | 704.0 |  |  |
-| raw | en | 1 | 30 | 702.2 | 702.4 |  |  |
-| raw | en | 4 | 120 | 702.6 | 702.9 |  |  |
-| raw | en | 16 | 480 | 703.6 | 704.0 |  |  |
+| livekit | ar | 1 | 30 | 718.0 | 718.8 | +16.1 | +16.6 |
+| livekit | ar | 4 | 120 | 724.5 | 726.2 | +22.1 | +23.4 |
+| livekit | ar | 16 | 480 | 729.5 | 981.1 | +25.5 | +276.7 |
+| livekit | en | 1 | 30 | 717.9 | 719.1 | +15.9 | +16.7 |
+| livekit | en | 4 | 120 | 723.0 | 725.3 | +20.7 | +23.0 |
+| livekit | en | 16 | 480 | 728.6 | 919.9 | +25.1 | +215.8 |
+| pipecat | ar | 1 | 30 | 705.3 | 705.8 | +3.3 | +3.6 |
+| pipecat | ar | 4 | 120 | 707.6 | 708.1 | +5.2 | +5.3 |
+| pipecat | ar | 16 | 480 | 708.9 | 714.2 | +4.9 | +9.8 |
+| pipecat | en | 1 | 30 | 705.0 | 705.9 | +2.9 | +3.6 |
+| pipecat | en | 4 | 120 | 707.4 | 707.7 | +5.1 | +5.4 |
+| pipecat | en | 16 | 480 | 711.0 | 719.1 | +7.5 | +15.0 |
+| raw | ar | 1 | 30 | 702.0 | 702.2 |  |  |
+| raw | ar | 4 | 120 | 702.4 | 702.7 |  |  |
+| raw | ar | 16 | 480 | 703.9 | 704.3 |  |  |
+| raw | en | 1 | 30 | 702.0 | 702.3 |  |  |
+| raw | en | 4 | 120 | 702.2 | 702.4 |  |  |
+| raw | en | 16 | 480 | 703.5 | 704.1 |  |  |
