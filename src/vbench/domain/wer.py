@@ -1,4 +1,11 @@
-"""Word error rate with normalisation that treats English and Arabic text fairly."""
+"""Word error rate with one normalisation for every corpus language.
+
+The same rules apply to English, Arabic, French and Spanish, so a score never depends on
+which language-specific cleanup a transcript happened to get. NFKC folds composed and
+decomposed accents and non-breaking spaces; every Unicode punctuation mark (apostrophes,
+hyphens, guillemets, inverted question marks) splits words; Arabic diacritics, alef forms
+and digits are unified. Accents are kept: dropping one changes a French or Spanish word.
+"""
 
 from __future__ import annotations
 
@@ -12,7 +19,7 @@ _ARABIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
 
 
 def normalize(text: str) -> list[str]:
-    """Lowercase, drop punctuation and Arabic diacritics, unify alef and digit forms."""
+    """Lowercase, split on punctuation, drop Arabic diacritics, unify alef and digit forms."""
     text = unicodedata.normalize("NFKC", text).lower()
     text = _ARABIC_DIACRITICS.sub("", text)
     text = text.translate(_ALEF_VARIANTS).translate(_ARABIC_DIGITS)
