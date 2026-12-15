@@ -13,6 +13,8 @@ from vbench.application.run_bench import BenchPlan, measure_wer, run_bench
 from vbench.domain.corpus import AudioClip, Language, Utterance
 from vbench.domain.resources import ResourceUsage
 
+LANGUAGES = [Language.EN, Language.AR]
+
 META = RunMeta(
     created_at="t",
     commit="c",
@@ -44,7 +46,7 @@ class StepMeter:
 def _plan(meter: StepMeter | None = None) -> BenchPlan:
     clock = VirtualClock()
     providers = Providers(stt=FakeSTT(clock), llm=FakeLLM(clock), tts=FakeTTS(clock))
-    corpus = [Utterance(f"{lang}-0", lang, "", AudioClip.silence(100)) for lang in Language]
+    corpus = [Utterance(f"{lang}-0", lang, "", AudioClip.silence(100)) for lang in LANGUAGES]
     slow = Providers(stt=FakeSTT(clock), llm=FakeLLM(clock, first_token_ms=340), tts=FakeTTS(clock))
     return BenchPlan(
         harnesses=[
@@ -52,7 +54,7 @@ def _plan(meter: StepMeter | None = None) -> BenchPlan:
             ("slow", lambda: RawPipeline(slow, clock, harness="slow")),
         ],
         corpus=corpus,
-        languages=list(Language),
+        languages=LANGUAGES,
         runs=4,
         warmup=1,
         meter=meter,
@@ -119,7 +121,7 @@ async def test_measure_wer_per_language() -> None:
         Utterance("ar-0", Language.AR, "صباح الخير", AudioClip.silence(20)),
     ]
     results = await measure_wer(
-        EchoSTT({"en": "good morning to", "ar": "صباح الخير"}), corpus, list(Language)
+        EchoSTT({"en": "good morning to", "ar": "صباح الخير"}), corpus, LANGUAGES
     )
     assert {r.language: r.wer for r in results} == {"en": 0.25, "ar": 0.0}
 
@@ -138,13 +140,13 @@ def _sweep_plan(meter: StepMeter | None = None, levels: tuple[int, ...] = (1, 4)
 
     corpus = [
         Utterance(f"{lang}-{i}", lang, "", AudioClip.silence(100))
-        for lang in Language
+        for lang in LANGUAGES
         for i in range(3)
     ]
     return BenchPlan(
         harnesses=[("raw", lambda: session(300, "raw")), ("slow", lambda: session(340, "slow"))],
         corpus=corpus,
-        languages=list(Language),
+        languages=LANGUAGES,
         runs=4,
         warmup=1,
         meter=meter,

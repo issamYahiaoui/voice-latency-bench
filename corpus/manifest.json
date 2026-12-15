@@ -9,6 +9,8 @@
   "per_language": 20,
   "configs": {
     "en": "en_us",
-    "ar": "ar_eg"
+    "ar": "ar_eg",
+    "fr": "fr_fr",
+    "es": "es_419"
   }
 }

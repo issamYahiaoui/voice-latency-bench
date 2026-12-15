@@ -3,7 +3,7 @@ runs: 30
 warmup: 3
 clock: virtual
 harnesses: [raw]
-languages: [en, ar]
+languages: [en, ar, fr, es]
 providers: {kind: fake}
 corpus: {kind: synthetic, per_language: 20}
 output: results/fake-virtual.json
