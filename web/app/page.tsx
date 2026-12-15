@@ -29,7 +29,7 @@ export default function Page() {
         </h1>
         <p className="lead">
           Time to first audio for the same STT, LLM and TTS providers run through each voice agent
-          harness, in English and Arabic, and the time each takes to go quiet when the user talks
+          harness, in English, Arabic, French and Spanish, and the time each takes to go quiet when the user talks
           over it. Overhead is measured against raw provider calls.
         </p>
         <div className="page-acts">
