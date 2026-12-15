@@ -14,7 +14,7 @@
   "tests": {
     "count": 174,
     "line_coverage_pct": 95,
-    "wall_s": 55.2
+    "wall_s": 59.9
   },
   "dependencies": {
     "core": 8,
@@ -24,6 +24,6 @@
   },
   "image_mb": 301,
   "machine": "Linux x86_64",
-  "commit": "80eb234",
-  "date": "2026-12-14"
+  "commit": "f99fc67",
+  "date": "2026-12-15"
 }
