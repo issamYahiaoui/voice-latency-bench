@@ -6,7 +6,7 @@ runs: 30
 warmup: 3
 clock: monotonic
 harnesses: [raw, pipecat, livekit]
-languages: [en, ar]
+languages: [en, ar, fr, es]
 providers:
   kind: deepgram-cartesia
   stt_model: nova-3

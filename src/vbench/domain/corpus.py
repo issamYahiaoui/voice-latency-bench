@@ -9,6 +9,8 @@ from enum import StrEnum
 class Language(StrEnum):
     EN = "en"
     AR = "ar"
+    FR = "fr"
+    ES = "es"
 
 
 @dataclass(frozen=True, slots=True)

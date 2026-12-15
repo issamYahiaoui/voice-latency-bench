@@ -105,7 +105,7 @@ class BenchConfig(_Strict):
         description="Concurrent sessions per level. Each level runs this many sessions of a "
         "harness at once, each with its own pipeline, and reports p50 and p95 over all of them.",
     )
-    languages: list[Language] = Field(default_factory=lambda: [Language.EN, Language.AR])
+    languages: list[Language] = Field(default_factory=lambda: list(Language))
     harnesses: list[HarnessName] = Field(default_factory=lambda: ["raw", "pipecat", "livekit"])
     providers: Annotated[
         FakeProviders | OpenAIProviders | DeepgramCartesiaProviders | ReplayProviders,

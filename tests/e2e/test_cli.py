@@ -30,14 +30,15 @@ def test_fake_run_is_identical_twice_and_reports(tmp_path: Path) -> None:
     assert outputs[0] == outputs[1]
     doc = json.loads(outputs[0])
     assert doc["schema_version"] == "3"
-    assert {g["language"] for g in doc["groups"]} == {"en", "ar"}
+    assert {g["language"] for g in doc["groups"]} == {"en", "ar", "fr", "es"}
     # CPU and memory vary from run to run, so a deterministic run does not measure them.
     assert doc["meta"]["resources"] == "off"
     assert all(g["resources"] is None for g in doc["groups"])
 
     report = runner.invoke(app, ["report", "--input", str(tmp_path / "a.json")])
     assert report.exit_code == 0
-    assert "| raw | ar |" in report.output
+    for language in ("en", "ar", "fr", "es"):
+        assert f"| raw | {language} |" in report.output
 
 
 def test_streaming_run_is_identical_twice_and_reports_its_mode(tmp_path: Path) -> None:
@@ -167,7 +168,7 @@ def test_concurrency_sweep_completes_and_reports_every_level(tmp_path: Path) -> 
     assert levels == {
         (h, lang, c)
         for h in ("raw", "pipecat", "livekit")
-        for lang in ("en", "ar")
+        for lang in ("en", "ar", "fr", "es")
         for c in (1, 4, 16)
     }
     # Every session runs every measured turn: 5 runs x sessions per level and language.
