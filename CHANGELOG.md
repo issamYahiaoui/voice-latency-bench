@@ -1,3 +1,10 @@
+# [0.12.0](https://github.com/issamYahiaoui/voice-latency-bench/compare/v0.11.0...v0.12.0) (2026-12-15)
+
+
+### Features
+
+* benchmark French and Spanish alongside English and Arabic ([9eaa9bf](https://github.com/issamYahiaoui/voice-latency-bench/commit/9eaa9bf0490982c969c9c6fe77ac06d83cd7a722))
+
 # [0.11.0](https://github.com/issamYahiaoui/voice-latency-bench/compare/v0.10.0...v0.11.0) (2026-12-14)
 
 
