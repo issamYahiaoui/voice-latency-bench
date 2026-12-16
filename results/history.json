@@ -792,6 +792,116 @@
           "overhead_p95_ms": 16.562231249999968
         }
       ]
+    },
+    {
+      "version": "0.12.1",
+      "commit": "5391042",
+      "created_at": "2026-12-16T08:25:35.128937+00:00",
+      "runs": 30,
+      "stt_mode": "batch",
+      "providers": {
+        "stt": "fake-stt",
+        "llm": "fake-llm",
+        "tts": "fake-tts"
+      },
+      "points": [
+        {
+          "harness": "raw",
+          "language": "en",
+          "first_audio_p50_ms": 702.2579945,
+          "first_audio_p95_ms": 702.4635373,
+          "overhead_p50_ms": null,
+          "overhead_p95_ms": null
+        },
+        {
+          "harness": "raw",
+          "language": "ar",
+          "first_audio_p50_ms": 702.2802215,
+          "first_audio_p95_ms": 702.39103275,
+          "overhead_p50_ms": null,
+          "overhead_p95_ms": null
+        },
+        {
+          "harness": "raw",
+          "language": "fr",
+          "first_audio_p50_ms": 702.2997345,
+          "first_audio_p95_ms": 702.4485040000001,
+          "overhead_p50_ms": null,
+          "overhead_p95_ms": null
+        },
+        {
+          "harness": "raw",
+          "language": "es",
+          "first_audio_p50_ms": 702.2769405,
+          "first_audio_p95_ms": 702.42204815,
+          "overhead_p50_ms": null,
+          "overhead_p95_ms": null
+        },
+        {
+          "harness": "pipecat",
+          "language": "en",
+          "first_audio_p50_ms": 704.527617,
+          "first_audio_p95_ms": 704.79827985,
+          "overhead_p50_ms": 2.2696224999999686,
+          "overhead_p95_ms": 2.334742549999987
+        },
+        {
+          "harness": "pipecat",
+          "language": "ar",
+          "first_audio_p50_ms": 704.3579205,
+          "first_audio_p95_ms": 704.7831436,
+          "overhead_p50_ms": 2.0776989999999387,
+          "overhead_p95_ms": 2.3921108499999946
+        },
+        {
+          "harness": "pipecat",
+          "language": "fr",
+          "first_audio_p50_ms": 704.2435459999999,
+          "first_audio_p95_ms": 704.5611293000001,
+          "overhead_p50_ms": 1.9438114999999243,
+          "overhead_p95_ms": 2.1126252999999906
+        },
+        {
+          "harness": "pipecat",
+          "language": "es",
+          "first_audio_p50_ms": 704.077914,
+          "first_audio_p95_ms": 704.5417053,
+          "overhead_p50_ms": 1.800973499999941,
+          "overhead_p95_ms": 2.1196571499999664
+        },
+        {
+          "harness": "livekit",
+          "language": "en",
+          "first_audio_p50_ms": 715.934216,
+          "first_audio_p95_ms": 717.17990625,
+          "overhead_p50_ms": 13.676221499999997,
+          "overhead_p95_ms": 14.71636895000006
+        },
+        {
+          "harness": "livekit",
+          "language": "ar",
+          "first_audio_p50_ms": 715.6403025,
+          "first_audio_p95_ms": 716.28317095,
+          "overhead_p50_ms": 13.360080999999923,
+          "overhead_p95_ms": 13.892138199999977
+        },
+        {
+          "harness": "livekit",
+          "language": "fr",
+          "first_audio_p50_ms": 716.3247524999999,
+          "first_audio_p95_ms": 717.3335417999999,
+          "overhead_p50_ms": 14.025017999999932,
+          "overhead_p95_ms": 14.88503779999985
+        },
+        {
+          "harness": "livekit",
+          "language": "es",
+          "first_audio_p50_ms": 715.7238844999999,
+          "first_audio_p95_ms": 716.9947108,
+          "overhead_p50_ms": 13.446943999999917,
+          "overhead_p95_ms": 14.572662649999984
+        }
+      ]
     }
   ]
 }
