@@ -1,3 +1,10 @@
+## [0.12.1](https://github.com/issamYahiaoui/voice-latency-bench/compare/v0.12.0...v0.12.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **web:** derive smoke-test row counts from the benchmarked languages ([5cae007](https://github.com/issamYahiaoui/voice-latency-bench/commit/5cae007dac42675f2f695292857484439265aeaf))
+
 # [0.12.0](https://github.com/issamYahiaoui/voice-latency-bench/compare/v0.11.0...v0.12.0) (2026-12-15)
 
 
